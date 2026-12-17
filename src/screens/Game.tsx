@@ -854,7 +854,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
             <RecipeView dish={{ ...ticket.dish, ingredients: ticket.target }} mini />
           </>
         ) : ticket.hint === 'none' ? (
-          <div className="muted sm t-filler">{ticket.level === 'pantry' ? 'Dispensa completa e nessun aiuto: sai cosa ci va?' : 'Nessun aiuto: ti fidi della tua memoria?'}</div>
+          ticket.level !== 'pantry' && <div className="muted sm t-filler">Nessun aiuto: ti fidi della tua memoria?</div>
         ) : (
           <div className="muted sm">{ticket.target.length} {counted ? (ticket.target.length === 1 ? 'tipo di pezzo' : 'tipi di pezzo') : ticket.target.length === 1 ? 'ingrediente' : 'ingredienti'} — ricordi quali?</div>
         )}
@@ -907,7 +907,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
         {search && (
           <label className="pantry-q">
             <Icon name="search" size={20} />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ticket.level === 'pantry' ? 'Cerca in dispensa…' : 'Cerca sul banco…'} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Cerca un ingrediente"
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca…" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Cerca un ingrediente"
               onFocus={() => setTyping(window.matchMedia('(pointer: coarse)').matches)} onBlur={(e) => { const el = e.currentTarget; setTimeout(() => { if (document.activeElement !== el) setTyping(false); }, 200); }}
               onKeyDown={(e) => { if (e.key === 'Enter') { const t = enterPick(); if (t) tap(t); else e.currentTarget.blur(); } }} />
             {q && <button type="button" className="pantry-x" onClick={() => setQ('')} aria-label="Cancella la ricerca"><Icon name="x" size={18} /></button>}

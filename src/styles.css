@@ -344,7 +344,7 @@ body:has(.modal) { overflow: hidden; }
 .cmeter i.on { background: var(--terra); border-color: var(--ink); }
 .cmeter.fever b { font-family: 'Fredoka'; font-size: 0.9375rem; color: #fff; background: var(--terra); border: 2px solid var(--ink); padding: 2px 10px; border-radius: 99px; display: flex; align-items: center; gap: 4px; animation: beat .6s ease-in-out infinite; }
 
-.stage { --stage-h: clamp(220px, 34dvh, 400px); container-type: inline-size; position: relative; flex: none; height: var(--stage-h); margin: 0 10px; border-radius: 22px; border: 2px solid var(--ink); box-shadow: var(--pop); overflow: hidden; background: #2b1a3a; }
+.stage { --stage-h: clamp(190px, 25dvh, 320px); container-type: inline-size; position: relative; flex: none; height: var(--stage-h); margin: 0 10px; border-radius: 22px; border: 2px solid var(--ink); box-shadow: var(--pop); overflow: hidden; background: #2b1a3a; }
 .stage:not(.is3d) { display: flex; flex-direction: column; height: auto; background: var(--paper2); }
 .stage3d { position: absolute !important; inset: 0; }
 .is-fever .stage { border-color: var(--terra); box-shadow: 0 4px 0 var(--terra-d); }
@@ -522,9 +522,14 @@ html[data-text="3"] .hub-grid { grid-template-columns: 1fr; }
 .pantry-q input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 1rem; padding: 12px 0; color: var(--ink); outline: none; }
 .pantry-q input::-webkit-search-cancel-button { display: none; }
 /* la base rossa sta accanto alla ricerca: una riga di ingredienti in più */
-.pantry-q:has(+ .itile.base) { grid-column: 1 / -2; align-self: center; }
+.pantry-q:has(+ .itile.base) { grid-column: 1 / -3; align-self: stretch; }
+/* accanto alla ricerca "Base rossa" è una tessera bassa e larga: lascia una fila in più agli ingredienti */
+.pantry-q + .itile.base { grid-column: span 2; flex-direction: row; justify-content: center; gap: 6px; min-height: 50px; padding: 2px 8px; }
+html[data-text="3"] .pantry-q:has(+ .itile.base) { grid-column: 1 / -2; }
+html[data-text="3"] .pantry-q + .itile.base { grid-column: span 1; }
+.pantry-q + .itile.base .ing { width: 30px; height: 30px; }
 .pantry-x { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; }
-.shelf-h { grid-column: 1 / -1; font-family: 'Fredoka'; font-size: 0.9375rem; color: var(--ink2); padding: 6px 2px 2px; border-bottom: 2px dashed #2b211c33; }
+.shelf-h { grid-column: 1 / -1; font-family: 'Fredoka'; font-size: 0.9375rem; color: var(--ink2); padding: 2px 2px 0; line-height: 1.2; border-bottom: 2px dashed #2b211c33; }
 
 /* ===== sfida scritta ===== */
 .write-card { border-top: 10px solid var(--cat, var(--terra)); }
@@ -752,11 +757,15 @@ html[data-text="3"] .share-btns { grid-template-columns: 1fr; }
 /* ===== telefoni bassi (in fondo: deve vincere sulle regole sopra) ===== */
 @media (max-height: 760px) {
   /* schermi bassi: lo spazio serve al bancone, che è dove si gioca */
-  .stage { --stage-h: clamp(180px, 29dvh, 230px); }
+  .stage { --stage-h: clamp(164px, 25.5dvh, 200px); }
   .hud { padding-top: calc(5px + var(--safe-t)); }
   .hud2 { min-height: 22px; padding-bottom: 4px; }
   .tray { gap: 6px; }
   .itile { min-height: 62px; padding: 3px 2px; }
+  .pantry-q + .itile.base { min-height: 46px; padding: 0 6px; }
+  .pantry-q input { padding: 9px 0; }
+  .tray.pantry { gap: 5px 8px; }
+  .tray.scrolls { padding-bottom: 16px; -webkit-mask-image: linear-gradient(#000 calc(100% - 10px), transparent); mask-image: linear-gradient(#000 calc(100% - 10px), transparent); }
   .itile .ing { width: 32px; height: 32px; }
   .nc-pic { height: 140px; }
   .howto { padding: 14px; gap: 9px; }
