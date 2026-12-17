@@ -9,11 +9,11 @@ import { isPizza } from './data';
  */
 
 const BASE = new Set(['pomodoro', 'fior di latte']);
-const ADD_ONS = ['burrata', 'bacon', 'cheddar', 'stracciatella', 'rucola', 'salamino piccante', 'funghi', 'olive', 'cipolla', 'patatine', 'würstel', 'mozzarella'];
+const ADD_ONS = ['burratina', 'salame piccante', 'crudo di Parma', 'funghi champignon', 'cipolla rossa di Tropea', 'mozzarella di bufala', 'tonno', 'burrata', 'bacon', 'cheddar', 'stracciatella', 'rucola', 'salamino piccante', 'funghi', 'olive', 'cipolla', 'patatine', 'würstel', 'mozzarella'];
 
 export interface Variant { type: 'senza' | 'con'; ing: string }
 
-/** «Diavola senza olive», «Margherita con burrata»: per farla giusta devi sapere cosa c'è dentro */
+/** «Diavola senza basilico», «Margherita con burratina»: per farla giusta devi sapere cosa c'è dentro */
 export function variantFor(dish: Dish, universe: string[]): Variant | null {
   if (isPortion(dish) || dish.ingredients.length < 3 || dish.ingredients.some((i) => /a scelta/.test(i))) return null;
   const own = new Set(dish.ingredients.map(norm));
@@ -22,7 +22,7 @@ export function variantFor(dish: Dish, universe: string[]): Variant | null {
     if (pick) return { type: 'senza', ing: pick };
   }
   const uni = new Set(universe.map(norm));
-  const add = shuffle(ADD_ONS.filter((a) => !own.has(a) && uni.has(a)))[0];
+  const add = shuffle(ADD_ONS.filter((a) => !own.has(norm(a)) && uni.has(norm(a))))[0];
   return add ? { type: 'con', ing: add } : null;
 }
 

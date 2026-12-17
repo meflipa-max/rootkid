@@ -1,3 +1,4 @@
+import { CATEGORIES } from './data';
 import type { Category, Daily, MKind, Save } from './types';
 
 export interface Mission {
@@ -41,8 +42,11 @@ export const MISSIONS: Mission[] = [
 export const missionById = (id: string) => MISSIONS.find((m) => m.id === id);
 
 /** 3 missioni al giorno, sempre le stesse per tutta la giornata, di tipo diverso */
-const allowed = (m: Mission, banchi: Category[] | undefined) =>
-  (!m.cats || !banchi?.length || m.cats.some((c) => banchi.includes(c))) && (!m.minCats || !banchi?.length || banchi.length >= m.minCats);
+const allowed = (m: Mission, banchi: Category[] | undefined) => {
+  // nessuna scelta = tutte le categorie accese
+  const cats = banchi?.length ? banchi : CATEGORIES.map((c) => c.id);
+  return (!m.cats || m.cats.some((c) => cats.includes(c))) && (!m.minCats || cats.length >= m.minCats);
+};
 
 function pickFor(date: string, adv: boolean, banchi: Category[] | undefined): string[] {
   let h = 2166136261;

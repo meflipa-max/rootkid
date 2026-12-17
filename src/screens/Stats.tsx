@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CAT_ING } from '../components/Icon';
 import { DishPic, Ing } from '../components/Ing';
 import { useApp } from '../store';
-import { CATEGORIES, catOf } from '../lib/data';
+import { CATEGORIES, catOf, isActive } from '../lib/data';
 import { accuracy, freshness, isDusty, mastery, masteryColor, masteryLabel } from '../lib/mastery';
 import { realCount } from '../lib/real';
 import { RecipeView } from '../components/Recipe';
@@ -20,6 +20,7 @@ export function Stats({ focus }: { focus: () => void }) {
   const avg = mineRows.length ? mineRows.reduce((a, r) => a + r.m, 0) / mineRows.length : 0;
   const acc = save.totalAnswered ? save.totalCorrect / save.totalAnswered : 0;
   const mastered = mineRows.filter((r) => r.m >= 1).length;
+  const offMenu = save.dishes.filter((d) => d.off && isActive(d.category)).length;
   const extraMastered = rows.filter((r) => r.m >= 1).length - mastered;
   const studied = mineRows.filter((r) => r.s?.seen);
   const weakest = studied.slice(0, 3);
@@ -83,7 +84,7 @@ export function Stats({ focus }: { focus: () => void }) {
             </div>
           );
         })}
-        {save.dishes.length > menu.length && <div className="muted sm">{save.dishes.length - menu.length} {save.dishes.length - menu.length === 1 ? 'piatto è' : 'piatti sono'} fuori menu e non {save.dishes.length - menu.length === 1 ? 'conta' : 'contano'} (si rimettono da Impostazioni → Ricette).</div>}
+        {offMenu > 0 && <div className="muted sm">{offMenu} {offMenu === 1 ? 'piatto è' : 'piatti sono'} fuori menu e non {offMenu === 1 ? 'conta' : 'contano'} (si rimettono da Impostazioni → Ricette).</div>}
         <div className="muted sm">I piatti mai serviti sono sagome: servili per sbloccarli, portali alla fase Oro per la cornice d'oro. Quelli impolverati sono da rinfrescare: basta un ripasso.</div>
       </section>
 
@@ -109,7 +110,7 @@ export function Stats({ focus }: { focus: () => void }) {
             </div>
           );
         })}
-        <div className="muted sm"><span style={{ color: '#6f9a6a' }}>■</span> a memoria · <span style={{ color: '#e3a83a' }}>■</span> in corso · grigio: mai visti</div>
+        <div className="muted sm"><i className="lg-dot" style={{ background: '#6f9a6a' }} /> a memoria · <i className="lg-dot" style={{ background: '#e3a83a' }} /> in corso · <i className="lg-dot" /> mai visti</div>
       </section>
 
       <h3 className="h3">Tutti i piatti <span className="muted sm">dal più debole</span></h3>

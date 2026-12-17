@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store';
-import { CATEGORIES, catOf } from '../lib/data';
+import { APP_NAME, CATEGORIES, catOf } from '../lib/data';
 import { dueCount, freshness, isDue, isDusty, levelBounds, levelOf, mastery } from '../lib/mastery';
 import { UNLOCKS, knownCount, titleFor, unlocked } from '../lib/levels';
 import { dayLabel, pendingReal } from '../lib/real';
 import { today } from '../lib/missions';
 import type { Category, Dish } from '../lib/types';
-import { Bar, Ring } from '../components/ui';
+import { Bar, Ring, SheetX } from '../components/ui';
 import { burst, centerOf, confetti, flyCoins, sfx } from '../lib/fx';
 import { CHEF_LOOK, Person } from '../components/Person';
 import { SKINS } from '../lib/skins';
@@ -23,11 +23,13 @@ import { ShareCard } from '../components/Share';
 import { growthNews, growthOf, seenOf, type Growth } from '../lib/growth';
 import { BANCO_COLOR } from '../three/Growth';
 import { STARS, starsFor } from '../lib/stars';
+import { useBack } from '../lib/back';
 import { RARE, RENEW_BONUS, SET_COINS, TRATTORIA, rareById } from '../lib/rare';
 
 export type Mode = 'game' | 'focus' | 'learn' | 'write' | 'imagine' | 'sabato' | 'warmup' | 'yesterday';
 
 function Shop({ onClose }: { onClose: () => void }) {
+  useBack(onClose);
   const app = useApp();
   const { coins, skins, skin } = app.save;
   const [pv, setPv] = useState(skin);
@@ -35,6 +37,7 @@ function Shop({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={onClose} />
         <div className="row-between"><h3>Guardaroba</h3><span className="coins-big"><Coin /> {coins}</span></div>
         {hasWebGL() ? <div className="chef-stage"><ChefPreview skin={show} /></div> : <div className="chef-stage flat"><Person look={CHEF_LOOK} chef={show} /></div>}
         {SKINS.map((s) => {
@@ -59,6 +62,7 @@ function Shop({ onClose }: { onClose: () => void }) {
 
 /** Ricettario: prima si sceglie quali schede ripassare (solo i piatti già incontrati, oppure tutti) e la categoria */
 function Deck({ onPick, onClose }: { onPick: (mode: 'learn' | 'write' | 'imagine', pool: Dish[]) => void; onClose: () => void }) {
+  useBack(onClose);
   const { save, menu, mine } = useApp();
   const banchi = save.settings.banchi;
   const known = mine.filter((d) => save.stats[d.id]?.seen);
@@ -73,6 +77,7 @@ function Deck({ onPick, onClose }: { onPick: (mode: 'learn' | 'write' | 'imagine
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={onClose} />
         <h3>Ricettario</h3>
         <div className="setting-h">Come vuoi ripassare?</div>
         <div className="seg three">
@@ -112,6 +117,7 @@ function Deck({ onPick, onClose }: { onPick: (mode: 'learn' | 'write' | 'imagine
 
 /** foglio basso: il diorama resta visibile sopra, così vedi comparire l'oggetto che compri */
 function Build({ focus, onClose, onBought }: { focus: string | null; onClose: () => void; onBought: (u: Upgrade, lvl: number) => void }) {
+  useBack(onClose);
   const app = useApp();
   const star = starsFor(app.save, app.mine);
   const { coins, build } = app.save;
@@ -138,6 +144,7 @@ function Build({ focus, onClose, onBought }: { focus: string | null; onClose: ()
   return (
     <div className="modal half" onClick={onClose}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()} ref={list}>
+        <SheetX onClose={onClose} />
         <div className="row-between"><h3>Il tuo locale</h3><span className="coins-big"><Coin /> {coins}</span></div>
         <Bar value={totalBuilt(build) / totalMax} color="#c65a3c" h={10} />
         <div className="star-box">
@@ -259,6 +266,7 @@ export function GoalCard({ onOpen }: { onOpen: (id: string) => void }) {
 
 /** "Stasera ho fatto…": i piatti preparati al lavoro. Il giorno dopo il gioco te li chiede. */
 function RealLog({ onClose }: { onClose: () => void }) {
+  useBack(onClose);
   const app = useApp();
   const { save } = app;
   const y = new Date(Date.now() - 864e5).toLocaleDateString('sv');
@@ -278,6 +286,7 @@ function RealLog({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={onClose} />
         <h3>Il turno vero</h3>
         <div className="muted sm">Segna i piatti che hai preparato al lavoro. Quello che hai fatto con le mani è il ricordo più forte: <b>il giorno dopo il gioco te li chiede</b>, e ripescarli lo fissa ancora di più.</div>
         <div className="seg two">
@@ -320,7 +329,7 @@ export function Home({ cat, setCat, start }: { cat: Category | 'all'; setCat: (c
   const { menu, mine } = app;
   const banchi = save.settings.banchi;
   const known = knownCount(save.stats, mine.map((d) => d.id));
-  const rank = titleFor(known);
+  const rank = titleFor(known, mine.length);
   const nextUnlock = UNLOCKS.find((u) => u.lvl > lvl);
   const yesterday = pendingReal(save);
   const dusty = mine.filter((d) => isDusty(save.stats[d.id])).length;
@@ -421,14 +430,10 @@ export function Home({ cat, setCat, start }: { cat: Category | 'all'; setCat: (c
     <div className="page">
       <header className="hero">
         <div className="hero-top">
-          <div>
-            <div className="hello">Il tuo locale <span className="stars-sm" aria-label={`${star.stars} stelle su 5`}>{'★'.repeat(star.stars)}<i>{'★'.repeat(5 - star.stars)}</i></span></div>
-            <h1 className="brand">Core a Core</h1>
-          </div>
-          <div className="pills">
-            <div className={`streak ${save.streakDays > 0 ? 'lit' : ''}`} title="Giorni di fila"><Icon name="flame" size={16} /> {save.streakDays}</div>
-            <div className="coin-pill"><Coin /> {save.coins}</div>
-          </div>
+          <div className="hello">Il tuo locale <span className="stars-sm" role="img" aria-label={`${star.stars} stelle su 5`}>{'★'.repeat(star.stars)}<i>{'★'.repeat(5 - star.stars)}</i></span></div>
+          <div className={`streak ${save.streakDays > 0 ? 'lit' : ''}`} role="img" aria-label={`${save.streakDays} giorni di fila`}><Icon name="flame" size={16} /> {save.streakDays}</div>
+          <h1 className="brand">{APP_NAME}</h1>
+          <div className="coin-pill"><Coin /> {save.coins}</div>
         </div>
         <div className="diorama">
           {hasWebGL() ? (
@@ -455,21 +460,6 @@ export function Home({ cat, setCat, start }: { cat: Category | 'all'; setCat: (c
       </header>
       {hasWebGL() && <GrowthLegend growth={growth} onPick={(id) => { sfx.tap(); setShow({ id, n: Date.now() }); }} />}
 
-      <GoalCard onOpen={openBuild} />
-
-      <section className="card lvl-card">
-        <div className="lvl-badge"><span>{lvl}</span></div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lvl-n">{rank.title}</div>
-          <div className="muted sm">{rank.next ? `${known}/${rank.next.need} piatti a memoria per diventare ${rank.next.title}` : `${known} piatti a memoria`}</div>
-          <div style={{ marginTop: 8 }}><Bar value={(save.xp - lo) / (hi - lo)} color="#c65a3c" h={10} /></div>
-          <div className="muted sm">{save.xp - lo} / {hi - lo} XP al livello {lvl + 1}{nextUnlock ? ` · al ${nextUnlock.lvl}: ${nextUnlock.name}` : ''}</div>
-        </div>
-        <Ring value={active / goal} size={60} stroke={7} color={active >= goal ? '#6f9a6a' : '#e3a83a'}>
-          <b style={{ fontSize: '1.0625rem' }}>{active >= goal ? <Icon name="check" /> : Math.min(active, goal)}</b>
-        </Ring>
-      </section>
-
       <div className="cats">
         <button className={`cat ${cat === 'all' ? 'on' : ''}`} onClick={() => { sfx.tap(); setCat('all'); }}>{banchi ? 'I miei banchi' : 'Tutto il menu'}</button>
         {/* prima i miei banchi, poi le altre categorie (facoltative) */}
@@ -490,6 +480,26 @@ export function Home({ cat, setCat, start }: { cat: Category | 'all'; setCat: (c
         <span><Icon name="play" size={22} /> Inizia il turno</span>
         <small>Padronanza {Math.round(avg * 100)}% · record {save.bestShift}</small>
       </button>
+
+      <GoalCard onOpen={openBuild} />
+
+      <section className="card lvl-card">
+        <div className="lvl-badge"><span>{lvl}</span></div>
+        <div>
+          <div className="lvl-n">{rank.title}</div>
+          <div className="muted sm">{rank.next ? `${known}/${rank.next.need} piatti a memoria per diventare ${rank.next.title}` : `${known} piatti a memoria`}</div>
+        </div>
+        <div className="day-ring" role="img" aria-label={`Obiettivo di oggi: ${active} risposte su ${goal}`}>
+          <Ring value={active / goal} size={60} stroke={7} color={active >= goal ? '#6f9a6a' : '#e3a83a'}>
+            <b style={{ fontSize: '1.0625rem' }}>{active >= goal ? <Icon name="check" /> : Math.min(active, goal)}</b>
+          </Ring>
+          <small className="muted">{`di ${goal} oggi`}</small>
+        </div>
+        <div className="lvl-xp">
+          <Bar value={(save.xp - lo) / (hi - lo)} color="#c65a3c" h={10} />
+          <div className="muted sm">{save.xp - lo} / {hi - lo} XP al livello {lvl + 1}{nextUnlock ? ` · al ${nextUnlock.lvl}: ${nextUnlock.name}` : ''}</div>
+        </div>
+      </section>
 
       {yesterday && (
         <button className="card real-banner" onClick={() => { sfx.tap(); start('yesterday', yesterday.dishes); }}>

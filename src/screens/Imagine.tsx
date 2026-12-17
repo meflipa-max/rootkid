@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBack } from '../lib/back';
 import { Icon } from '../components/Icon';
 import { DishPic, Ing } from '../components/Ing';
 import type { Dish } from '../lib/types';
@@ -54,6 +55,11 @@ export function Imagine({ pool, onExit }: { pool: Dish[]; onExit: () => void }) 
       app.track({ cards: score.dishes });
     }
   };
+  const exit = () => {
+    track();
+    onExit();
+  };
+  useBack(exit);
   useEffect(() => {
     if (finished) track();
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -104,7 +110,7 @@ export function Imagine({ pool, onExit }: { pool: Dish[]; onExit: () => void }) 
 
   return (
     <div className="screen play imagine">
-      <TopBar title="Immagina di montarlo" onExit={() => { track(); onExit(); }} right={<span className="xp-pill">{i + 1}/{queue.length}</span>} />
+      <TopBar title="Immagina di montarlo" onExit={exit} right={<span className="xp-pill">{i + 1}/{queue.length}</span>} />
       <div className="progress"><Bar value={i / queue.length} color={cat.color} h={10} /></div>
       <section className="card write-card" style={{ ['--cat' as string]: cat.color }}>
         <div className="write-h">
@@ -140,20 +146,22 @@ export function Imagine({ pool, onExit }: { pool: Dish[]; onExit: () => void }) 
         )}
       </section>
       <div className="spacer" />
+      <div className="over-foot">
       {atEnd ? (
-        <>
+        <div className="rate-all">
           <div className="muted c">Li avevi tutti in mente, nell'ordine giusto?</div>
           <div className="rate three">
             <button className="btn danger" onClick={() => rate('no')}>No</button>
             <button className="btn" onClick={() => rate('almost')}>Quasi</button>
             <button className="btn good" onClick={() => rate('all')}>Sì, tutti!</button>
           </div>
-        </>
+        </div>
       ) : shown ? (
         <button className="btn primary wide big" onClick={next}>Avanti</button>
       ) : (
         <button className="btn primary wide big" onClick={reveal}><Icon name="eye" size={20} /> Scopri</button>
       )}
+      </div>
     </div>
   );
 }

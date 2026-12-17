@@ -24,7 +24,19 @@ export interface StageCust {
   bubble: ReactNode;
 }
 
-const SLOT_X = [-1.35, 0, 1.35];
+/**
+ * Distanza fra i clienti: si allarga quanto la scena è larga rispetto all'altezza, così sugli schermi bassi i fumetti
+ * hanno posto per il nome del piatto. I numeri 0.94 e 0.23 (unità di scena → altezza) sono gli stessi di .bubble in styles.css.
+ */
+const GAP = { x: 1.35 };
+export const MAX_GAP = 1.95;
+const slotX = (slot: number) => (slot - 1) * GAP.x;
+function Spread() {
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+  GAP.x = Math.max(1.2, Math.min(MAX_GAP, (aspect * 0.94) / 3 / 0.23));
+  return null;
+}
+
 const WAIT_Z = -1.15;
 const DOOR: [number, number] = [2.15, -3.5];
 const PLATE: [number, number, number] = [0.55, 0.92, 0.75];
@@ -43,7 +55,7 @@ function Customer({ c, onSelect }: { c: StageCust; onSelect: (id: number) => voi
     const now = clock.elapsedTime;
     if (st.current.state !== c.state) st.current = { state: c.state, t0: now };
     const e = now - st.current.t0;
-    const sx = SLOT_X[c.slot];
+    const sx = slotX(c.slot);
     let x = sx;
     let z = WAIT_Z;
     let p: Pose3 = c.impatient ? 'tap' : 'idle';
@@ -201,7 +213,7 @@ function Flight({ f, done }: { f: { e: Extract<StageEvent, { type: 'serve' }>; t
     const s = Math.min(1, e / SHOW);
     const pop = Math.sin(s * Math.PI);
     const k = Math.max(0, Math.min(1, (e - SHOW) / 0.42));
-    const to = [SLOT_X[f.e.slot], 1.05, WAIT_Z + 0.35];
+    const to = [slotX(f.e.slot), 1.05, WAIT_Z + 0.35];
     const lift = pop * 0.35;
     grp.position.set(PLATE[0] + (to[0] - PLATE[0]) * k, PLATE[1] + 0.05 + lift + (to[1] - PLATE[1]) * k + Math.sin(k * Math.PI) * 0.9, PLATE[2] + (to[2] - PLATE[2]) * k);
     grp.scale.setScalar((1 + pop * 0.22) * (1 - k * 0.45));
@@ -232,7 +244,7 @@ function Flight({ f, done }: { f: { e: Extract<StageEvent, { type: 'serve' }>; t
           </group>
         )}
       </group>
-      {coins && <Coins at={[SLOT_X[f.e.slot], 1.3, WAIT_Z + 0.3]} n={Math.min(14, 4 + Math.round(f.e.coins / 3))} gold={f.e.vip} />}
+      {coins && <Coins at={[slotX(f.e.slot), 1.3, WAIT_Z + 0.3]} n={Math.min(14, 4 + Math.round(f.e.coins / 3))} gold={f.e.vip} />}
     </>
   );
 }
@@ -327,6 +339,7 @@ export function Stage3D({
       <EnvLight intensity={0.22 - night * 0.1} />
       <Lights night={night} />
       <Post bloom={0.6 + night * 0.6} />
+      <Spread />
       <Rig fever={fever} />
       <Pizzeria build={build} night={night} growth={growth} />
       {customers.map((c) => <Customer key={c.id} c={c} onSelect={onSelect} />)}

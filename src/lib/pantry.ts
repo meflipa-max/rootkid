@@ -1,16 +1,16 @@
-import { ING_ALIASES } from './data';
+import { ING_ALIASES, TYPED_ALIASES } from './data';
 
 /** Ripiani della dispensa: con 20–40 ingredienti sul bancone servono dei gruppi per orientarsi. */
 export const SHELVES = ['Pane e basi', 'Carni e pesce', 'Formaggi', 'Verdure', 'Salse e creme', 'Dolci', 'Altro'] as const;
 export type Shelf = (typeof SHELVES)[number];
 
 const RULES: [Shelf, RegExp][] = [
-  ['Salse e creme', /salsa|crema|maionese|ketchup|senape|pesto|glassa|olio|condiment|guacamole/],
+  ['Salse e creme', /salsa|crema|cremoso|maionese|ketchup|senape|pesto|glassa|olio|condiment|guacamole/],
   ['Dolci', /nutella|pistacchio|nocciol|cioccolat|bueno|tronky|kinder|mandorl|noci\b/],
-  ['Formaggi', /mozzarella|cheddar|provola|scamorza|burrata|stracciatella|fior di latte|gorgonzola|grana|parmigiano|pecorino|ricotta|emment|cacioricotta|bufala|formagg/],
-  ['Carni e pesce', /hamburger di|burger|pollo|bacon|speck|crudo|cotto|salsiccia|salam|mortadella|tonno|salmone|porchetta|bresaola|capocollo|pancetta|guanciale|würstel|wurstel|kebab|pulled|polpette|acciughe|alici|gamber|spianata|cotoletta|hamburger$/],
+  ['Formaggi', /mozzarella|cheddar|provola|scamorza|burrata|stracciatella|burratina|fior di latte|gorgonzola|grana|parmigiano|pecorino|ricotta|emment|cacioricotta|bufala|formagg/],
+  ['Carni e pesce', /hamburger di|burger|pollo|bacon|speck|crudo|cotto|salsiccia|salam|mortadella|tonno|salmone|porchetta|bresaola|capocollo|pancetta|guanciale|würstel|wurstel|kebab|pulled|polpette|acciughe|alici|gamber|spianata|cotoletta|n'duja|hamburger$/],
   ['Pane e basi', /pane|bun|focaccia|patatine|patate|crocchett|panzerott|chips|anelli|arancin|pittul|calzon/],
-  ['Verdure', /insalata|valeriana|rucola|pomodor|cipolla|zucchin|melanzan|peperon|funghi|olive|mais|carot|radicchio|cicoria|friariell|spinaci|carciof|capperi|basilico|frigitell|peperoncin|pelato|san marzano/],
+  ['Verdure', /insalata|valeriana|rucola|pomodor|cipolla|zucchin|melanzan|peperon|funghi|olive|mais|carot|radicchio|cicoria|friariell|spinaci|carciof|capperi|basilico|frigitell|peperoncin|pelato|san marzano|datterin|cime di rapa|verdure|origano|pepi/],
 ];
 
 export const shelfOf = (ing: string): Shelf => {
@@ -46,7 +46,7 @@ function lev(a: string, b: string) {
  */
 export function matchIngredient(typed: string, candidates: string[], universe: string[] = candidates): string | null {
   const raw = typed.trim().toLowerCase();
-  const t = fold(ING_ALIASES[raw] ?? raw);
+  const t = fold(TYPED_ALIASES[raw] ?? ING_ALIASES[raw] ?? raw);
   if (!t) return null;
   let best: string | null = null;
   let bestD = Infinity;

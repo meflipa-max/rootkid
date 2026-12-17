@@ -12,8 +12,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Core a Core',
-        short_name: 'Core a Core',
+        name: 'Pizzamente',
+        short_name: 'Pizzamente',
         description: 'Gestisci la pizzeria e impara le ricette giocando.',
         lang: 'it',
         start_url: '/',

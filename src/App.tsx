@@ -14,9 +14,11 @@ import { Write } from './screens/Write';
 import { Imagine } from './screens/Imagine';
 import { isPopular, pendingReal } from './lib/real';
 import { isDue, mastery, weight } from './lib/mastery';
+import { CATEGORIES, HAS_PANINI } from './lib/data';
 import { sfx } from './lib/fx';
 import { IngDefs } from './components/Ing';
 import { useHoldUpdate } from './lib/pwa';
+import { useBack } from './lib/back';
 import { Welcome } from './components/Welcome';
 
 type Tab = 'home' | 'stats' | 'settings';
@@ -34,10 +36,10 @@ function MemoryNews() {
           <li>Il <b>campanello</b> suona quando il numero torna, giusto o sbagliato: non suggerisce più.</li>
           <li><b>Aiuto</b> vuol dire "non lo sapevo", e il piatto torna nel turno.</li>
           <li>Conta anche <b>come</b> rispondi: sicuro e veloce, o con ripensamenti.</li>
-          <li>I panini si montano <b>dal basso</b>, le pizze si <b>infornano</b> e poi si completano all'uscita.</li>
+          <li>{HAS_PANINI && <>I panini si montano <b>dal basso</b>. </>}Le pizze si <b>infornano</b> e poi si completano all'uscita.</li>
         </ul>
         <p className="muted sm">Alcuni piatti potrebbero scendere di fase ai primi errori: è la misura che diventa onesta, non un peggioramento. Gli ordini di montaggio e cosa va dopo il forno sono una <b>bozza</b>: controllali in Impostazioni → Ricette.</p>
-        <button className="btn primary wide" onClick={() => { sfx.tap(); app.ackMemory(); }}>Ho capito</button>
+        <div className="modal-btns"><button className="btn primary wide" onClick={() => { sfx.tap(); app.ackMemory(); }}>Ho capito</button></div>
       </div>
     </div>
   );
@@ -55,9 +57,9 @@ function Shell() {
     if (hasWebGL()) loadIngredientModels();
   }, []);
   useEffect(() => {
-    prewarm([...Object.values(CAT_ING), ...save.dishes.flatMap((d) => d.ingredients)]);
-    if (hasWebGL()) save.dishes.forEach((d) => dishThumbOf(d.ingredients, d.category));
-  }, [save.dishes]);
+    prewarm([...CATEGORIES.map((c) => CAT_ING[c.id]), ...menu.flatMap((d) => d.ingredients)]);
+    if (hasWebGL()) menu.forEach((d) => dishThumbOf(d.ingredients, d.category));
+  }, [menu]);
 
   const launch = (mode: Mode, pool?: Dish[]) => {
     askTilt();
@@ -85,6 +87,8 @@ function Shell() {
   const exit = () => setRun(null);
   // niente aggiornamenti automatici a metà turno
   useHoldUpdate(!!run);
+  // Indietro da Statistiche e Impostazioni torna a Gioca
+  useBack(() => { setTab('home'); window.scrollTo(0, 0); }, tab !== 'home' && !run);
 
   if (run) {
     const key = run.n;

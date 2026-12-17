@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { G, buildIng, mat } from './ingredients';
 import { lvlOf } from '../lib/build';
+import { SIGN } from '../lib/data';
 import { Person3D } from './Person3D';
 import { World } from './World';
 import { Kit } from './Kit';
@@ -164,13 +165,13 @@ function signTexture(lit: boolean, stars: number) {
   // le stelle del locale, sotto la scritta
   if (stars > 0) {
     g.font = '700 46px Fredoka, Nunito, sans-serif';
-    g.fillText('CORE A CORE', 256, 40);
+    g.fillText(SIGN, 256, 40);
     g.font = '24px sans-serif';
     g.shadowBlur = lit ? 10 : 0;
     g.shadowColor = '#ffd24a';
     g.fillStyle = '#ffd24a';
     g.fillText('★'.repeat(stars) + '☆'.repeat(5 - stars), 256, 78);
-  } else g.fillText('CORE A CORE', 256, 52);
+  } else g.fillText(SIGN, 256, 52);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;

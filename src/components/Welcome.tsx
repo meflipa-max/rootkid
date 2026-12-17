@@ -66,7 +66,7 @@ export function Welcome() {
   return (
     <div className="modal">
       <div className="modal-in welcome">
-        <h3>Benvenuto in Core a Core!</h3>
+        <h3>Benvenuto in Pizzamente!</h3>
         <p>Prima di iniziare, sistemiamo il gioco come ti è più comodo. Potrai cambiare tutto quando vuoi da <b>Impostazioni</b>.</p>
         <div className="setting-h"><Icon name="text" size={22} /> Quanto grande vuoi il testo?</div>
         <TextSize />

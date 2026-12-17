@@ -8,7 +8,7 @@ I crediti qui sotto ci sono lo stesso, perché è giusto così.
 |---|---|---|---|
 | `characters/` | [Mini Characters](https://kenney.nl/assets/mini-characters) | [Kenney](https://kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `furniture/` | [Furniture Kit](https://kenney.nl/assets/furniture-kit) | [Kenney](https://kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `ingredients/` | fatti per questo gioco con Blender (`tools/ingredients.py`) | Core a Core | come il resto del gioco |
+| `ingredients/` | fatti per questo gioco con Blender (`tools/ingredients.py`) | Pizzamente | come il resto del gioco |
 | `hdri/` | [Artist Workshop](https://polyhaven.com/a/artist_workshop) | Oliksiy Yakovlyev · [Poly Haven](https://polyhaven.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 ## Cosa è stato fatto ai file
@@ -55,7 +55,7 @@ Per rigenerarlo:
 ## Ingredienti (Blender)
 
 `ingredients/ingredients.glb` non viene da un pacchetto: è modellato **in codice** da `tools/ingredients.py`
-(latticini, funghi, creme, salumi, verdure cotte, fritti, patate, kebab e pulled pork, formaggi duri).
+(latticini, funghi, creme, salumi, verdure cotte, fritti, patate, kebab e pulled pork, formaggi duri e tutti gli ingredienti delle pizze di settembre 2026).
 Un oggetto per ingrediente; `<nome>__layer` è la versione bassa da mettere su pizza e panini.
 Per rigenerarlo:
 

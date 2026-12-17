@@ -96,4 +96,4 @@ export const MISSION_ICON: Record<string, string> = {
   phaseup: 'bolt', fresh: 'sparkle', redeem: 'target', order: 'layers', real: 'user', mix: 'store',
 };
 /** icona 3D di ogni categoria: il render di un ingrediente simbolo */
-export const CAT_ING: Record<string, string> = { hamburger: 'bun', insalatone: 'insalata', focacce: 'focaccia', classiche: 'pomodoro', speciali: 'funghi porcini', dolci: 'nutella', fritti: 'patatine' };
+export const CAT_ING: Record<string, string> = { hamburger: 'bun', insalatone: 'insalata', focacce: 'focaccia', classiche: 'pomodoro', speciali: 'pesto di basilico', dolci: 'nutella', fritti: 'patatine' };

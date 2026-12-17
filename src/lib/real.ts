@@ -1,5 +1,6 @@
 import type { Dish, Save } from './types';
 import { today } from './missions';
+import { inMenu } from './data';
 
 /** Il diario del turno vero: i piatti fatti al lavoro diventano il ripasso del giorno dopo. */
 export const realCount = (s: Save, id: string) => Object.values(s.real ?? {}).filter((ids) => ids.includes(id)).length;
@@ -16,7 +17,7 @@ export function pendingReal(s: Save): { date: string; dishes: Dish[] } | null {
   const days = Object.keys(s.real ?? {}).filter((d) => d < t && d >= limit && (!s.realDone || d > s.realDone) && slept(d)).sort();
   const date = days[days.length - 1];
   if (!date) return null;
-  const dishes = s.real![date].map((id) => s.dishes.find((d) => d.id === id)).filter((d): d is Dish => !!d && !d.off);
+  const dishes = s.real![date].map((id) => s.dishes.find((d) => d.id === id)).filter((d): d is Dish => !!d && inMenu(d));
   return dishes.length ? { date, dishes } : null;
 }
 

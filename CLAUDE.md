@@ -1,4 +1,4 @@
-# Core a Core — note per Claude
+# Pizzamente — note per Claude
 
 ## Progetto
 - App: gioco React + Vite per memorizzare le ricette della pizzeria; 3D con three.js / React Three Fiber v8 in `src/three/`.
@@ -128,3 +128,36 @@ Piano e stato in **`PIANO.md`**. In breve:
 - Le divise colorano i materiali di Giuseppe per nome (`berretto`, `maglietta`, `logo`, `cuciture`; Blender aggiunge `.001`).
 - Nel browser di prova senza scheda video i fotogrammi sono lentissimi: per vedere la camera della festa allungare per
   un momento `HOLD` in `Diorama.tsx`.
+
+## Pizzamente, menu nuovo e categorie spente — 17 dicembre 2026
+
+- L'app si chiama **Pizzamente** (prima aveva il nome del vecchio locale); l'insegna nel gioco è generica: "PIZZERIA".
+  Costanti `APP_NAME` e `SIGN` in `lib/data.ts`; il nome è anche in `index.html`, `vite.config.ts` e nei testi di `Share`/`Welcome`.
+  La chiave di `localStorage` resta `pizzamaster-v1`: cambiarla azzererebbe i progressi.
+- **Categorie accese**: `ACTIVE` in `lib/data.ts` (ora `classiche` e `speciali`). `CATEGORIES` contiene solo quelle accese ed è
+  l'elenco da usare ovunque; `catOf` trova anche le spente. Piatto giocabile = `inMenu(d)` (non `off` e categoria accesa).
+  I testi sui panini escono solo con `HAS_PANINI`.
+- **Menu di settembre 2026** (`MENU_VERSION` 5): id nuovi `cl-…` e `sp-…`, così la memoria riparte da zero sulle ricette nuove.
+  Le pizze di prima (`RETIRED`) vanno fuori menu nei salvataggi. Nomi senza marche: "pomodoro" = San Marzano DOP,
+  "datterino giallo" = passata, "olive" = Leccino. Il panzerotto fritto ('O fritto) non c'è: la friggitoria è spenta.
+- `AFTER_OVEN` (cosa va all'uscita) è una **bozza** da far controllare. Prosciutto e Calzone classico hanno gli stessi ingredienti:
+  è giusto così, e "Quale piatto è?" non li chiede.
+- Modi diversi di scrivere un ingrediente nella sfida scritta: `TYPED_ALIASES` (non tocca le ricette, a differenza di `ING_ALIASES`).
+- Titoli (`lib/levels.ts`): soglie in proporzione ai piatti dei propri banchi, non più numeri fissi.
+- 20 modelli Blender nuovi in coda a `tools/ingredients.py` (aggiungere sempre in coda a `BUILDERS`: il generatore di numeri casuali
+  va in ordine). Su Windows: `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python tools/ingredients.py -- <file>.raw.glb`.
+
+## Controllo da telefono — 17 dicembre 2026
+
+- **Tasto Indietro del telefono**: `useBack(fn, on?)` in `lib/back.ts` chiude l'ultima cosa aperta invece di uscire dal gioco.
+  Ogni schermata, foglio o finestra nuova deve usarlo.
+- **Fogli**: `<SheetX>` (la X, in `components/ui.tsx`) come primo figlio di `.modal-in`, pulsanti finali in `.modal-btns`
+  (restano attaccati in basso). A tutta pagina il corrispondente è `.over-foot` (fine turno, Immagina, Scrivi).
+- `.card` è un flex in colonna: testo misto a `<b>` o icone va messo dentro uno `<span>`, se no si spezza su più righe.
+- Nomi lunghi nelle tessere: `soft()` in `lib/emoji.ts` (va a capo per sillabe).
+- Testo bianco su colore: usare `--terra`, `--sage-b`, `--sky-b`, `--plum-b`, non le versioni chiare.
+- **`styles.css`, in fondo**: i blocchi per tastiera aperta, 350 px, 420 px e schermi bassi (760 px) devono restare dopo le regole normali.
+- Fumetti nella scena: la distanza fra i clienti (`Spread` in `Stage3D.tsx`, `MAX_GAP`) e la larghezza di `.stage.is3d .bubble` nel CSS
+  usano la stessa formula: cambiarle insieme.
+- Durante il turno: pausa da sola se si esce dall'app; con la tastiera aperta la scena si chiude (`.game.typing`).
+- Misure provate nel browser: 320×568, 360×640, 390×844, 412×915, coi tre caratteri. Manca la prova su un telefono vero.

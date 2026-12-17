@@ -4,7 +4,7 @@ import { review, fromBox, type FsGrade } from './lib/fsrs';
 import { levelChest } from './lib/levels';
 import { norm } from './lib/questions';
 import { aliasList, aliasName, setUserAliases } from './lib/aliases';
-import { DEFAULT_DISHES, ING_ALIASES, MENU_VERSION, OLD_DEFAULTS } from './lib/data';
+import { CATEGORIES, DEFAULT_DISHES, ING_ALIASES, MENU_VERSION, OLD_DEFAULTS, RETIRED, inMenu, isActive } from './lib/data';
 import { emptyStat, isDue, levelOf, ripe } from './lib/mastery';
 import { setFx } from './lib/fx';
 import { UPGRADES, dealOf, lvlOf, priceOf, totalBuilt, totalMax } from './lib/build';
@@ -46,8 +46,10 @@ const clone = (d: Dish): Dish => ({ ...d, ingredients: [...d.ingredients], ...(d
 const setKey = (a: string[]) => a.map(norm).sort().join('|');
 
 /** aggiorna le ricette al menu stampato, rispettando quelle modificate a mano dall'utente */
-function migrateMenu(saved: Dish[]): Dish[] {
-  const out = [...saved];
+function migrateMenu(saved: Dish[], from: number): Dish[] {
+  // versione 5: pizzeria nuova, menu nuovo. Le pizze di prima restano salvate ma fuori menu
+  // (tranne quella che portava il nome del vecchio locale)
+  const out = saved.filter((d) => from >= 5 || d.id !== 'pz-core-a-core').map((d) => (from < 5 && RETIRED.has(d.id) ? { ...d, off: true } : d));
   for (const def of DEFAULT_DISHES) {
     const i = out.findIndex((d) => d.id === def.id);
     if (i < 0) {
@@ -72,7 +74,7 @@ function load(): Save {
       if (s && s.v === 1 && Array.isArray(s.dishes)) {
         // ingredienti doppi (es. "insalata iceberg" e "insalata") ridotti a un nome solo
         s.dishes = s.dishes.map((d) => ({ ...d, ingredients: [...new Set(d.ingredients.map((i) => ING_ALIASES[i.trim().toLowerCase()] ?? i))] }));
-        if ((s.menuV ?? 1) < MENU_VERSION) s.dishes = migrateMenu(s.dishes);
+        if ((s.menuV ?? 1) < MENU_VERSION) s.dishes = migrateMenu(s.dishes, s.menuV ?? 1);
         s.menuV = MENU_VERSION;
         // le unioni fatte dall'utente valgono anche per i piatti arrivati con l'aggiornamento del menu
         setUserAliases(s.aliases);
@@ -87,13 +89,24 @@ function load(): Save {
         // chi non aveva mai giocato non ha bisogno del messaggio "memoria più precisa"
         if (!s.memV && !Object.keys(s.stats ?? {}).length) s.memV = MEM_VERSION;
         // memV va preso dal salvataggio: se manca, il messaggio va mostrato
-        return { ...fresh(), ...s, memV: s.memV, settings: { ...fresh().settings, ...s.settings } };
+        return { ...fresh(), ...s, memV: s.memV, settings: cleanSettings(s.settings) };
       }
     }
   } catch {
     /* ignore */
   }
   return fresh();
+}
+
+/** le scelte salvate possono parlare di categorie ora spente: banchi e filtro tengono solo quelle accese */
+function cleanSettings(saved: Partial<Settings> | undefined): Settings {
+  const s = { ...fresh().settings, ...saved };
+  const banchi = s.banchi?.filter(isActive);
+  return {
+    ...s,
+    banchi: banchi?.length && banchi.length < CATEGORIES.length ? banchi : undefined,
+    cat: s.cat && s.cat !== 'all' && !isActive(s.cat) ? 'all' : s.cat,
+  };
 }
 
 /** una ricetta con gli ingredienti uniti dall'utente */
@@ -145,7 +158,7 @@ export interface RecordOpts {
 
 interface Ctx {
   save: Save;
-  /** i piatti in menu (senza quelli messi fuori menu): è l'elenco da usare per giocare */
+  /** i piatti in menu (senza quelli messi fuori menu e le categorie spente): è l'elenco da usare per giocare */
   menu: Dish[];
   /** i piatti dei miei banchi: è l'elenco da usare per contare (titolo, menu a memoria, missioni) */
   mine: Dish[];
@@ -208,7 +221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [save]);
 
-  const menu = useMemo(() => save.dishes.filter((d) => !d.off), [save.dishes]);
+  const menu = useMemo(() => save.dishes.filter(inMenu), [save.dishes]);
   const banchi = save.settings.banchi;
   const mine = useMemo(() => (banchi?.length ? menu.filter((d) => banchi.includes(d.category)) : menu), [menu, banchi]);
   const api = useMemo<Ctx>(
@@ -491,7 +504,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const s = JSON.parse(json) as Save;
           if (!s || s.v !== 1 || !Array.isArray(s.dishes) || s.dishes.some((d) => !d.id || !d.name || !Array.isArray(d.ingredients))) return false;
           setUserAliases(s.aliases);
-          commit({ ...fresh(), ...s, memV: s.memV, settings: { ...fresh().settings, ...s.settings } });
+          commit({ ...fresh(), ...s, memV: s.memV, settings: cleanSettings(s.settings) });
           return true;
         } catch {
           return false;

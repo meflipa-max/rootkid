@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { buildIng } from './ingredients';
@@ -48,8 +48,14 @@ function Exploded({ items, cat, spin }: { items: string[]; cat: string; spin: Re
   });
   const h = (out.length ? finalY(out.length - 1) : top) + (lid ? gap + 0.3 : 0.2);
   const k = Math.min(1, 1.25 / h);
+  // unità di scena → pixel (camera a 2,61 con fov 32°): se fra due strati non ci sta un nome, i nomi non si mostrano
+  // (sotto c'è sempre la ricetta scritta); se ci sono, il piatto si sposta a sinistra per far posto ai nomi lunghi
+  const size = useThree((s) => s.size);
+  const px = size.height / 1.497;
+  const named = gap * k * px >= 18;
+  const left = named ? -Math.min(0.28 * size.width, size.width / 2 - 0.5 * k * px) / px : 0;
   return (
-    <group position={[-0.28 * k, (-h / 2) * k + 0.02, 0]} scale={k}>
+    <group position={[left, (-h / 2) * k + 0.02, 0]} scale={k}>
       <group ref={rot}>
         {base && <primitive object={base} />}
         {out.map((o, i) => (
@@ -64,9 +70,9 @@ function Exploded({ items, cat, spin }: { items: string[]; cat: string; spin: Re
         )}
       </group>
       {/* etichette in colonna, ferme, accanto a ogni strato */}
-      {out.map((o, i) => (
+      {named && out.map((o, i) => (
           <Html key={i} position={[0.45, finalY(i) + 0.03, 0]} zIndexRange={[5, 0]}>
-            <div className="dv-label side" ref={(d) => (labels.current[i] = d)}>{cap(o.name)}</div>
+            <div className="dv-label side" style={{ maxWidth: size.width / 2 - (left + 0.45 * k) * px - 6 }} ref={(d) => (labels.current[i] = d)}>{cap(o.name)}</div>
           </Html>
         ))}
     </group>

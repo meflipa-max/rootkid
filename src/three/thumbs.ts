@@ -60,15 +60,53 @@ function setup() {
 const box = new THREE.Box3();
 const sphere = new THREE.Sphere();
 
-function shoot(obj: THREE.Object3D, up = 0.62, fill = 1.02) {
+const v = new THREE.Vector3();
+const inst = new THREE.Matrix4();
+const crop = new THREE.Matrix4();
+
+/**
+ * Stringe l'inquadratura su quello che si vede davvero: la sfera che contiene l'oggetto lascia metà riquadro vuoto,
+ * e sul telefono un'icona da 32 px sembrava da 16. Si guardano i vertici proiettati e si ritaglia lì intorno.
+ */
+function fit(obj: THREE.Object3D, margin = 0.95, maxZoom = 2.4) {
+  camera.updateMatrixWorld();
+  camera.updateProjectionMatrix();
+  obj.updateMatrixWorld(true);
+  let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+  obj.traverseVisible((o) => {
+    const m = o as THREE.Mesh;
+    const pos = m.isMesh ? m.geometry.getAttribute('position') : null;
+    if (!pos) return;
+    const im = o as THREE.InstancedMesh;
+    const n = im.isInstancedMesh ? im.count : 1;
+    const step = Math.max(1, Math.floor((pos.count * n) / 4000));
+    for (let k = 0; k < n; k++) {
+      if (im.isInstancedMesh) im.getMatrixAt(k, inst);
+      else inst.identity();
+      for (let i = 0; i < pos.count; i += step) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(inst).applyMatrix4(m.matrixWorld).project(camera);
+        x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x);
+        y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+      }
+    }
+  });
+  if (x1 <= x0 || y1 <= y0) return;
+  const z = Math.min(maxZoom, (2 * margin) / Math.max(x1 - x0, y1 - y0));
+  crop.set(z, 0, 0, (-z * (x0 + x1)) / 2, 0, z, 0, (-z * (y0 + y1)) / 2, 0, 0, 1, 0, 0, 0, 0, 1);
+  camera.projectionMatrix.premultiply(crop);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+function shoot(obj: THREE.Object3D, up = 0.62) {
   if (!renderer) setup();
   obj.rotation.y = -0.35;
   scene.add(obj);
   box.setFromObject(obj).getBoundingSphere(sphere);
-  const dist = (sphere.radius / Math.sin(THREE.MathUtils.degToRad(14))) * fill;
+  const dist = sphere.radius / Math.sin(THREE.MathUtils.degToRad(14));
   const dir = new THREE.Vector3(0, up, 1).normalize();
   camera.position.copy(sphere.center).addScaledVector(dir, dist);
   camera.lookAt(sphere.center);
+  fit(obj);
   renderer!.render(scene, camera);
   scene.remove(obj);
   const out = document.createElement('canvas');
@@ -154,11 +192,11 @@ export function thumbOf(name: string): string | undefined {
 /** icona del piatto finito (base + ingredienti), per scelte, vetrina e riepiloghi */
 export function dishThumbOf(items: string[], cat: string): string | undefined {
   const k = `dish|${cat}|${items.map(norm).join(',')}`;
-  // le pizze sono piatte: inquadrate più da vicino, se no in vetrina e nelle scelte sembrano tutte uguali
+  // le pizze sono piatte: viste più dall'alto, se no in vetrina e nelle scelte sembrano tutte uguali
   const flat = cat === 'classiche' || cat === 'speciali' || cat === 'dolci';
   // le insalatone si guardano dall'alto, dentro la ciotola, se no si vede solo il bordo
   const up = cat === 'hamburger' || cat === 'focacce' ? 0.5 : cat === 'insalatone' ? 2.2 : flat ? 1.25 : 0.95;
-  if (!makers.has(k)) makers.set(k, () => shoot(buildDish(items, cat), up, flat ? 0.8 : 1.02).toDataURL('image/png'));
+  if (!makers.has(k)) makers.set(k, () => shoot(buildDish(items, cat), up).toDataURL('image/png'));
   return thumbOf(k);
 }
 

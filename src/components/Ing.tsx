@@ -5,6 +5,15 @@ import { hasWebGL, useDishThumb, useThumb } from '../three/thumbs';
 
 const KEYS: [RegExp, string][] = [
   // pizze: prima le creme e i nomi composti, che altrimenti finirebbero sull'ingrediente sbagliato
+  [/cremoso di parmigiana/, 'cparmigiana'],
+  [/datterino giallo/, 'pgiallo'],
+  [/datterin/, 'pomodorini'],
+  [/verdure grigliate/, 'zucchine'],
+  [/salame/, 'salame'],
+  [/n'duja/, 'salsiccia'],
+  [/cime di rapa/, 'verdure'],
+  [/origano/, 'basilico'],
+  [/pepi\b/, 'granella'],
   [/crema di zucca/, 'czucca'],
   [/crema di zucchine/, 'czucchine'],
   [/cacio e pepe/, 'ccacio'],
@@ -40,7 +49,7 @@ const KEYS: [RegExp, string][] = [
   [/basilico/, 'basilico'],
   [/\bnoci\b/, 'noci'],
   [/mandorl/, 'mandorle'],
-  [/burrata/, 'burrata'],
+  [/burrat/, 'burrata'],
   [/bufala/, 'mozz'],
   [/emmenthal|emmental/, 'emmenthal'],
   [/gorgonzola/, 'gorgonzola'],
@@ -786,7 +795,7 @@ export function DishPic({ dish, className = '' }: { dish: { ingredients: string[
   return <DishPic3D dish={dish} className={className} />;
 }
 
-const CAT_FALLBACK: Record<string, string> = { hamburger: 'hamburger', insalatone: 'insalata', focacce: 'cotoletta', classiche: 'pomodoro', speciali: 'funghi porcini', dolci: 'nutella', fritti: 'patatine' };
+const CAT_FALLBACK: Record<string, string> = { hamburger: 'hamburger', insalatone: 'insalata', focacce: 'cotoletta', classiche: 'pomodoro', speciali: 'pesto di basilico', dolci: 'nutella', fritti: 'patatine' };
 
 function DishPic3D({ dish, className }: { dish: { ingredients: string[]; category: string }; className: string }) {
   const url = useDishThumb(dish.ingredients, dish.category);

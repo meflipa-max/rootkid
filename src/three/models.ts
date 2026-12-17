@@ -12,8 +12,34 @@ const URL = '/models/ingredients/ingredients.glb';
 
 /** nome dell'ingrediente (minuscolo, senza quantità) -> modello Blender. L'ordine conta: prima i nomi più precisi. */
 const MODEL_KEYS: [RegExp, string][] = [
+  // menu di settembre 2026
+  [/^pomodoro$/, 'smarzano'],
+  [/datterino giallo/, 'pgiallo'],
+  [/datterin/, 'datterini'],
+  [/olio.*aglio/, 'oliaglio'],
+  [/^olio/, 'olio'],
+  [/pesto/, 'pesto'],
+  [/basilico/, 'basilico'],
+  [/origano/, 'origano'],
+  [/alici|acciug/, 'alici'],
+  [/tonno/, 'tonno'],
+  [/cipoll.*tropea/, 'tropea'],
+  [/carciof/, 'carciofi'],
+  [/polvere di olive/, 'polvolive'],
+  [/^olive/, 'olive'],
+  [/capperi/, 'capperi'],
+  [/verdure grigliate/, 'grigliate'],
+  [/rucola/, 'rucola'],
+  [/pepi\b/, 'pepi'],
+  [/provola affumicata/, 'provola'],
+  [/scamorza/, 'scamorza'],
+  [/cremoso di parmigiana/, 'cparmigiana'],
+  [/chips di grana/, 'chipsgrana'],
+  [/n'duja/, 'nduja'],
+  [/cime di rapa/, 'friarielli'],
+  [/salame/, 'salamino'],
   [/stracciatella/, 'stracciatella'],
-  [/burrata/, 'burrata'],
+  [/burrat/, 'burrata'],
   [/bufala/, 'bufala'],
   [/fior di latte/, 'fiordilatte'],
   [/crema di funghi/, 'cfunghi'],
@@ -22,7 +48,6 @@ const MODEL_KEYS: [RegExp, string][] = [
   [/cacio e pepe/, 'ccacio'],
   [/crema (al|di) gorgonzola/, 'cgorgo'],
   [/crema di radicchio/, 'cradicchio'],
-  [/pesto/, 'pesto'],
   [/san marzano/, 'smarzano'],
   [/pelato giallo/, 'pgiallo'],
   [/glassa|balsamico/, 'balsamico'],
@@ -64,7 +89,7 @@ const MODEL_KEYS: [RegExp, string][] = [
  * Modelli che sono solo icona: sulla pizza resta lo strato disegnato in codice
  * (le creme sono spalmate, il grana in scaglie).
  */
-const ICON_ONLY = new Set(['cfunghi', 'czucca', 'czucchine', 'ccacio', 'cgorgo', 'cradicchio', 'pesto', 'smarzano', 'pgiallo', 'balsamico', 'grana']);
+const ICON_ONLY = new Set(['cfunghi', 'czucca', 'czucchine', 'ccacio', 'cgorgo', 'cradicchio', 'cparmigiana', 'pesto', 'smarzano', 'pgiallo', 'balsamico', 'grana']);
 
 const models = new Map<string, THREE.Object3D>();
 const heights = new Map<string, number>();

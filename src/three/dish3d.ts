@@ -41,7 +41,8 @@ export function layoutDish(items: string[], cat: string | null): { out: Placed[]
   let k = 0;
   items.forEach((n) => {
     if (isSpread(look(n))) {
-      out.push({ name: n, model: look(n), at: [0, ys, 0], scale: cat === 'dolci' ? 1.1 : 0.9 });
+      // la seconda crema (il pesto sul datterino giallo) è più piccola, se no copre la base
+      out.push({ name: n, model: look(n), at: [0, ys, 0], scale: (cat === 'dolci' ? 1.1 : 0.9) * (ys > baseH ? 0.5 : 1) });
       ys += 0.03;
     }
   });

@@ -37,9 +37,10 @@ export const dueCount = (stats: Record<string, DishStat>, ids: string[], now = D
 /** a memoria e da rinfrescare: in vetrina si impolvera */
 export const isDusty = (s: DishStat | undefined, now = Date.now()) => !!s?.fs && s.box >= 3 && isDue(s, now);
 
-const PHASE_COLORS = ['#85776a', '#c8463b', '#d98a3c', '#e3a83a', '#5b8db8', '#6f9a6a'];
+// colori del testo: abbastanza scuri da leggersi sulla carta chiara
+const PHASE_COLORS = ['#6f6257', '#b53a30', '#9c5410', '#7d5f00', '#33648f', '#436d3d'];
 export function masteryLabel(s?: DishStat): { text: string; color: string } {
-  if (!s || !s.seen) return { text: 'Mai visto', color: '#85776a' };
+  if (!s || !s.seen) return { text: 'Mai visto', color: '#6f6257' };
   const p = phaseOf(s);
   return { text: PHASES[p], color: PHASE_COLORS[p] };
 }

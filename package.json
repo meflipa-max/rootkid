@@ -1,9 +1,9 @@
 {
-  "name": "core-a-core",
+  "name": "pizzamente",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Core a Core — gioco per memorizzare le ricette della pizzeria.",
+  "description": "Pizzamente — gioco per memorizzare le ricette della pizzeria.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

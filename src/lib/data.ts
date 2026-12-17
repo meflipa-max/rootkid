@@ -1,6 +1,10 @@
 import type { Category, Dish } from './types';
 
-export const CATEGORIES: { id: Category; name: string; short: string; emoji: string; color: string }[] = [
+/** il nome dell'app e quello, generico, scritto sull'insegna della pizzeria */
+export const APP_NAME = 'Pizzamente';
+export const SIGN = 'PIZZERIA';
+
+const ALL_CATEGORIES: { id: Category; name: string; short: string; emoji: string; color: string }[] = [
   { id: 'hamburger', name: 'Hamburger', short: 'Hamburger', emoji: '🍔', color: '#c65a3c' },
   { id: 'insalatone', name: 'Insalatone', short: 'Insalatona', emoji: '🥗', color: '#6f9a6a' },
   { id: 'focacce', name: 'Focacce', short: 'Focaccia', emoji: '🥪', color: '#e3a83a' },
@@ -10,7 +14,19 @@ export const CATEGORIES: { id: Category; name: string; short: string; emoji: str
   { id: 'fritti', name: 'Friggitoria', short: 'Fritti', emoji: '🍟', color: '#5b8db8' },
 ];
 
-export const catOf = (id: Category) => CATEGORIES.find((c) => c.id === id)!;
+/**
+ * Le categorie accese. Le altre sono spente per ora: ricette e statistiche restano salvate ma non si vedono
+ * da nessuna parte. Per riaccenderne una basta aggiungerla qui.
+ */
+const ACTIVE: Category[] = ['classiche', 'speciali'];
+export const isActive = (c: Category) => ACTIVE.includes(c);
+/** quelle da mostrare e contare: il resto dell'app usa solo questa lista */
+export const CATEGORIES = ALL_CATEGORIES.filter((c) => isActive(c.id));
+export const HAS_PANINI = isActive('hamburger') || isActive('focacce');
+/** un piatto che si gioca: in menu e di una categoria accesa */
+export const inMenu = (x: Dish) => !x.off && isActive(x.category);
+
+export const catOf = (id: Category) => ALL_CATEGORIES.find((c) => c.id === id)!;
 
 const d = (
   id: string,
@@ -20,7 +36,7 @@ const d = (
   verify = false,
 ): Dish => ({ id, name, category, ingredients, ...(verify ? { verify } : {}) });
 
-export const MENU_VERSION = 4;
+export const MENU_VERSION = 5;
 
 /** nomi doppi dello stesso ingrediente -> nome unico (si applica anche ai salvataggi) */
 export const ING_ALIASES: Record<string, string> = {
@@ -29,8 +45,44 @@ export const ING_ALIASES: Record<string, string> = {
   'crocchette di patate': 'crocchette',
   'patatine fritte': 'patatine',
   'olive leccine': 'olive',
+  'olive leccino': 'olive',
   'mortadella igp': 'mortadella',
   'frigitelli piccanti fritti': 'frigitelli',
+};
+
+/** altri modi di scrivere un ingrediente, accettati solo nella sfida scritta (le ricette non cambiano) */
+export const TYPED_ALIASES: Record<string, string> = {
+  olio: 'olio EVO',
+  "olio d'oliva": 'olio EVO',
+  'olio extravergine': 'olio EVO',
+  "olio all'aglio": "olio EVO all'aglio",
+  'san marzano': 'pomodoro',
+  'pomodoro san marzano': 'pomodoro',
+  'pomodoro giallo': 'datterino giallo',
+  datterini: 'datterini rossi',
+  'datterino rosso': 'datterini rossi',
+  pomodorini: 'datterini rossi',
+  acciughe: 'alici di Cetara',
+  salamino: 'salame piccante',
+  'salamino piccante': 'salame piccante',
+  burrata: 'burratina',
+  bufala: 'mozzarella di bufala',
+  friarielli: 'cime di rapa',
+  scamorza: 'scamorza affumicata',
+  provola: 'provola affumicata',
+  pepe: 'mix di pepi',
+  pesto: 'pesto di basilico',
+  'crema di parmigiana': 'cremoso di parmigiana',
+  grana: 'chips di Grana Padano',
+  'cialde di grana': 'chips di Grana Padano',
+  'chips di grana': 'chips di Grana Padano',
+  mozzarella: 'fior di latte',
+  'cipolla rossa': 'cipolla rossa di Tropea',
+  'cipolla di tropea': 'cipolla rossa di Tropea',
+  'prosciutto crudo': 'crudo di Parma',
+  'prosciutto di parma': 'crudo di Parma',
+  'verdure alla griglia': 'verdure grigliate',
+  'polvere di olive': 'polvere di olive nere',
 };
 
 /** vecchie ricette di default, per aggiornarle nei salvataggi solo se l'utente non le ha modificate */
@@ -44,11 +96,8 @@ export const OLD_DEFAULTS: Record<string, string[][]> = {
  * Regola usata: crudi, formaggi freschi, erbe, olio e glasse, e i fritti preparati a parte.
  */
 export const AFTER_OVEN = new Set([
-  'rucola', 'crudo', 'bresaola', 'stracciatella', 'burrata', 'mortadella', 'granella di pistacchio', 'basilico', 'olio',
-  'glassa di aceto balsamico', 'grana padano dop', 'parmigiano reggiano', 'pomodorini freschi', 'valeriana', 'speck',
-  'capocollo di martina franca', 'scaglie di cacioricotta', 'pesto di basilico', 'radicchio julienne', 'funghi porcini panati fritti',
-  'melanzane fritte', 'crocchette', 'chips di zucchine impanate', 'julienne di zucchine fritte', 'panzerotti di patate',
-  'polpette di carne fritte', 'guanciale croccante', 'salmone',
+  'basilico', 'olio evo', "olio evo all'aglio", 'crudo di parma', 'burratina', 'rucola', 'pesto di basilico',
+  'cremoso di parmigiana', 'chips di grana padano', 'polvere di olive nere', 'mix di pepi',
 ]);
 
 export const isPizza = (c: Category) => c === 'classiche' || c === 'speciali';
@@ -85,42 +134,27 @@ const MENU: Dish[] = [
   d('italiana', 'Italiana', 'focacce', ['fior di latte', 'crudo', 'pomodori', 'rucola', 'grana', 'olio']),
   d('sfiziosa', 'Sfiziosa', 'focacce', ['crema di funghi', 'porchetta di Ariccia', 'patate saltate', 'pomodori secchi', 'valeriana']),
   d('hot-dog', 'Hot Dog', 'focacce', ['insalata', 'würstel', 'cheddar', 'bacon', 'cipolla croccante', 'salsa hamburger']),
-  // Pizze classiche (dal menu stampato)
-  d('pz-margherita', 'Margherita', 'classiche', ['pomodoro', 'fior di latte', 'olive']),
-  d('pz-diavola', 'Diavola', 'classiche', ['pomodoro', 'fior di latte', 'salamino piccante', 'olive']),
-  d('pz-napoli', 'Napoli', 'classiche', ['pomodoro', 'fior di latte', 'acciughe', 'capperi', 'olive']),
-  d('pz-bufala', 'Bufala', 'classiche', ['pomodoro', 'Bufala DOP']),
-  d('pz-fume', 'Fumè', 'classiche', ['pomodoro', 'fior di latte', 'scamorza affumicata', 'pancetta']),
-  d('pz-tonno-cipolla', 'Tonno e cipolla', 'classiche', ['pomodoro', 'fior di latte', 'filetto di tonno', 'cipolla', 'olive']),
-  d('pz-pata-wurstel', 'Pata-würstel', 'classiche', ['pomodoro', 'fior di latte', 'patatine', 'würstel']),
-  d('pz-cotto-funghi', 'Cotto e funghi', 'classiche', ['pomodoro', 'fior di latte', 'prosciutto cotto', 'funghi']),
-  d('pz-caprese', 'Caprese', 'classiche', ['fior di latte', 'pomodorini freschi', 'rucola', 'Grana Padano DOP']),
-  d('pz-italiana', 'Italiana', 'classiche', ['pomodoro', 'fior di latte', 'crudo', 'Grana Padano DOP', 'rucola']),
-  d('pz-quattro-stagioni', 'Quattro stagioni', 'classiche', ['pomodoro', 'fior di latte', 'prosciutto cotto', 'funghi', 'carciofi']),
-  d('pz-vegetariana', 'Vegetariana', 'classiche', ['pomodoro', 'fior di latte', 'melanzane', 'peperoni', 'zucchine']),
-  d('pz-salsiccia-friarielli', 'Salsiccia e friarielli', 'classiche', ['pomodoro', 'fior di latte', 'salsiccia', 'friarielli']),
-  d('pz-quattro-formaggi', 'Quattro formaggi', 'classiche', ['pomodoro', 'fior di latte', 'Emmenthal', 'Gorgonzola', 'Grana Padano DOP']),
-  d('pz-principessa', 'Principessa', 'classiche', ['fior di latte', 'bresaola', 'rucola', 'Grana Padano DOP']),
-  d('pz-core-a-core', 'Core a core', 'classiche', ['pomodoro', 'Bufala DOP', 'funghi porcini']),
-  // Pizze speciali ("Del mese" cambia ogni mese: non è una ricetta da imparare)
-  d('pz-boscaiola', 'Boscaiola', 'speciali', ['fior di latte', 'crema di funghi', 'funghi misti', 'funghi freschi']),
-  d('pz-bologna', 'Bologna', 'speciali', ['pomodoro', 'fior di latte', 'stracciatella', 'mortadella', 'granella di pistacchio']),
-  d('pz-alpina', 'Alpina', 'speciali', ['pomodoro', 'fior di latte', 'speck', 'crema al gorgonzola', 'noci']),
-  d('pz-panzerottina', 'Panzerottina', 'speciali', ['pomodoro', 'fior di latte', 'burrata', 'spianata piccante', 'panzerotti di patate']),
-  d('pz-selvatica', 'Selvatica', 'speciali', ['pomodoro', 'fior di latte', 'capocollo di Martina Franca', 'stracciatella', 'valeriana', 'noci']),
-  d('pz-scoglio', 'Scoglio', 'speciali', ['fior di latte', 'gamberetti', 'salmone', 'chips di zucchine impanate']),
-  d('pz-autunno', 'Autunno', 'speciali', ['crema di zucca', 'fior di latte', 'salsiccia di Norcia', 'patate al forno', 'provola']),
-  d('pz-paesana', 'Paesana', 'speciali', ['fior di latte', 'pomodorini scattarisciati', 'frigitelli', 'capocollo di Martina Franca', 'basilico']),
-  d('pz-romantica', 'Romantica', 'speciali', ['fior di latte', 'crocchette', 'melanzane fritte', 'porchetta di Ariccia', 'peperoncino piccante']),
-  d('pz-romana', 'Romana', 'speciali', ['crema cacio e pepe', 'fior di latte', 'guanciale croccante']),
-  d('pz-extra-regina', 'Extra Regina', 'speciali', ['San Marzano DOP', 'fior di latte', 'Parmigiano Reggiano', 'olio', 'basilico']),
-  d('pz-estate', 'Estate', 'speciali', ['pelato giallo', 'fior di latte', 'capocollo di Martina Franca', 'mandorle', 'burrata', 'basilico']),
-  d('pz-re-ciccia', 'Re ciccia', 'speciali', ['pomodoro', 'fior di latte', 'polpette di carne fritte', 'patate al forno', 'provola']),
-  d('pz-ciociara', 'Ciociara', 'speciali', ['fior di latte', 'cicoria', 'salsiccia di Norcia', 'funghi porcini', 'provola']),
-  d('pz-travolgente', 'Travolgente', 'speciali', ['pomodoro', 'fior di latte', 'funghi porcini panati fritti', 'pancetta coppata', 'radicchio julienne', 'glassa di aceto balsamico']),
-  d('pz-principino', 'Principino', 'speciali', ['mozzarella di bufala', 'pesto di basilico', 'mortadella', 'julienne di zucchine fritte', 'scaglie di cacioricotta'], true),
-  d('pz-core-roll', 'Core roll', 'speciali', ['mozzarella', 'crema di radicchio e speck', 'speck', 'provola', 'burrata', 'mandorle']),
-  d('pz-inaspettata', 'Inaspettata (veg)', 'speciali', ['crema di zucchine', 'spinaci', 'funghi porcini', 'mandorle']),
+  // Menu di settembre 2026. I nomi sono quelli del menu senza marche e sigle (Fiorucci, Armatore, DOP…):
+  // "pomodoro" è il San Marzano DOP, "datterino giallo" la passata, "olive" le Leccino.
+  d('cl-margherita', 'Margherita', 'classiche', ['pomodoro', 'fior di latte', 'olio EVO', 'basilico']),
+  d('cl-marinara', 'Marinara', 'classiche', ['pomodoro', 'origano', "olio EVO all'aglio"]),
+  d('cl-napoli', 'Napoli', 'classiche', ['pomodoro', 'fior di latte', 'alici di Cetara', 'origano', 'basilico']),
+  d('cl-prosciutto', 'Prosciutto', 'classiche', ['pomodoro', 'fior di latte', 'prosciutto cotto', 'basilico']),
+  d('cl-prosciutto-funghi', 'Prosciutto e funghi', 'classiche', ['pomodoro', 'fior di latte', 'prosciutto cotto', 'funghi champignon', 'basilico']),
+  d('cl-tonno-cipolla', 'Tonno e cipolla', 'classiche', ['pomodoro', 'fior di latte', 'tonno', 'cipolla rossa di Tropea']),
+  d('cl-diavola', 'Diavola', 'classiche', ['pomodoro', 'fior di latte', 'salame piccante', 'basilico']),
+  d('cl-quattro-stagioni', 'Quattro stagioni', 'classiche', ['pomodoro', 'fior di latte', 'funghi champignon', 'carciofi', 'olive', 'prosciutto cotto']),
+  d('cl-parma', 'Parma', 'classiche', ['pomodoro', 'fior di latte', 'crudo di Parma']),
+  d('cl-bufalina', 'Bufalina', 'classiche', ['pomodoro', 'datterini rossi', 'mozzarella di bufala', 'basilico', 'olio EVO']),
+  d('cl-bonta-orto', "Bontà dell'orto", 'classiche', ['pomodoro', 'fior di latte', 'verdure grigliate', 'olio EVO']),
+  d('cl-calzone', 'Calzone classico', 'classiche', ['pomodoro', 'fior di latte', 'prosciutto cotto', 'basilico']),
+  // "Pizze d'autore" sul menu
+  d('sp-margherita-gialla', 'Margherita gialla', 'speciali', ['datterino giallo', 'scamorza affumicata', 'datterini rossi', 'mix di pepi', 'pesto di basilico', 'olio EVO']),
+  d('sp-parmigiana', 'Parmigiana', 'speciali', ['fior di latte', 'provola affumicata', 'cremoso di parmigiana', 'chips di Grana Padano', 'olio EVO', 'basilico']),
+  d('sp-napoli-2', 'Napoli 2.0', 'speciali', ['datterino giallo', 'alici di Cetara', 'capperi', 'olive', 'origano', "olio EVO all'aglio"]),
+  d('sp-burratina', 'Burratina', 'speciali', ['pomodoro', 'crudo di Parma', 'burratina', 'rucola', 'basilico', 'olio EVO']),
+  d('sp-friarielli-salsiccia', 'Friarielli e salsiccia', 'speciali', ['scamorza affumicata', 'cime di rapa', 'salsiccia', 'olio EVO']),
+  d('sp-nduja', "N'duja", 'speciali', ['pomodoro', "n'duja", 'cipolla rossa di Tropea', 'burratina', 'polvere di olive nere', 'olio EVO', 'basilico']),
   // Pizze dolci
   d('bacio', 'Pizza Bacio', 'dolci', ['nutella']),
   d('bueno', 'Pizza Bueno', 'dolci', ['nutella', 'nutella bianca', 'kinder bueno', 'granella di nocciola']),
@@ -139,17 +173,13 @@ const MENU: Dish[] = [
 /** ingredienti in ordine di montaggio: panini dal basso, pizze prima il forno poi l'uscita (bozza da controllare) */
 export const DEFAULT_DISHES: Dish[] = MENU.map(asAtWork);
 
-/** ingredienti delle pizze del menu, tenuti anche nella lista ingredienti col filtro Pizze */
-export const PIZZA_INGREDIENTS: string[] = [
-  'pomodoro', 'pelato giallo', 'San Marzano DOP', 'fior di latte', 'mozzarella di bufala', 'Bufala DOP', 'olive',
-  'salamino piccante', 'acciughe', 'capperi', 'scamorza affumicata', 'pancetta', 'filetto di tonno', 'cipolla', 'patatine',
-  'würstel', 'prosciutto cotto', 'funghi', 'funghi porcini', 'funghi misti', 'funghi freschi', 'crema di funghi', 'pomodorini freschi',
-  'pomodorini scattarisciati', 'rucola', 'Grana Padano DOP', 'Parmigiano Reggiano', 'crudo', 'carciofi', 'melanzane', 'melanzane fritte',
-  'peperoni', 'zucchine', 'salsiccia', 'friarielli', 'Emmenthal', 'Gorgonzola', 'crema al gorgonzola', 'bresaola', 'stracciatella',
-  'mortadella', 'granella di pistacchio', 'speck', 'noci', 'mandorle', 'burrata', 'spianata piccante',
-  'panzerotti di patate', 'capocollo di Martina Franca', 'gamberetti', 'salmone', 'chips di zucchine impanate', 'crema di zucca',
-  'salsiccia di Norcia', 'patate al forno', 'provola', 'frigitelli', 'basilico', 'crocchette',
-  'porchetta di Ariccia', 'peperoncino piccante', 'crema cacio e pepe', 'guanciale croccante', 'olio', 'polpette di carne fritte',
-  'cicoria', 'pancetta coppata', 'radicchio julienne', 'glassa di aceto balsamico', 'pesto di basilico', 'julienne di zucchine fritte',
-  'caglio ricotta', 'crema di radicchio e speck', 'crema di zucchine', 'spinaci', 'valeriana',
-];
+/** pizze del menu di prima (fino alla versione 4): nei salvataggi vanno fuori menu, con le loro statistiche */
+export const RETIRED = new Set([
+  'margherita', 'diavola', 'napoli', 'bufala', 'fume', 'tonno-cipolla', 'pata-wurstel', 'cotto-funghi', 'caprese', 'italiana',
+  'quattro-stagioni', 'vegetariana', 'salsiccia-friarielli', 'quattro-formaggi', 'principessa', 'core-a-core', 'boscaiola',
+  'bologna', 'alpina', 'panzerottina', 'selvatica', 'scoglio', 'autunno', 'paesana', 'romantica', 'romana', 'extra-regina',
+  'estate', 're-ciccia', 'ciociara', 'travolgente', 'principino', 'core-roll', 'inaspettata',
+].map((x) => `pz-${x}`));
+
+/** tutti gli ingredienti delle pizze del menu: sono quelli che stanno sul banco */
+export const PIZZA_INGREDIENTS: string[] = [...new Set(MENU.filter((x) => isPizza(x.category)).flatMap((x) => x.ingredients))];

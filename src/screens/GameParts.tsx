@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBack } from '../lib/back';
 import type { Daily, Dish, MKind } from '../lib/types';
 import type { Verdict } from '../lib/plate';
 import type { Check, Gap, Variant } from '../lib/orders';
@@ -168,7 +169,7 @@ export function FailSheet({ o, lives, onClose }: { o: Overlay; lives: number; on
         {o.sure && <div className="note sure"><Icon name="target" size={16} /><span>Eri sicuro: proprio per questo è l'errore che ricorderai meglio. Guarda bene la ricetta.</span></div>}
         {o.retry && <div className="note retry"><Icon name="refresh" size={16} /><span>Tra poco questo piatto torna: è la tua <b>rivincita</b> (punti ×1.5)</span></div>}
         <div className="sm muted">Ti rimangono {Math.max(0, lives)} vite</div>
-        <button className="btn primary wide" onClick={onClose}>Ho capito</button>
+        <div className="modal-btns"><button className="btn primary wide" onClick={onClose}>Ho capito</button></div>
       </div>
     </div>
   );
@@ -187,7 +188,7 @@ export function NewCard({ dish, onClose }: { dish: Dish; onClose: () => void }) 
         <RecipeView dish={dish} />
         <Why dish={dish} />
         <div className="muted sm">Preparalo guardando la ricetta. <b>Tra due clienti torna</b>, e lì dovrai ricordarlo: è il primo passo per saperlo a memoria.</div>
-        <button className="btn primary wide big" onClick={onClose}><Icon name="play" size={20} /> Preparalo!</button>
+        <div className="modal-btns"><button className="btn primary wide big" onClick={onClose}><Icon name="play" size={20} /> Preparalo!</button></div>
       </div>
     </div>
   );
@@ -195,6 +196,7 @@ export function NewCard({ dish, onClose }: { dish: Dish; onClose: () => void }) 
 
 /** gesti facoltativi: spalmare con un giro del dito, spolverare con tre tocchi */
 export function GesturePad({ ing, kind, onDone, onCancel }: { ing: string; kind: 'spread' | 'sprinkle'; onDone: () => void; onCancel: () => void }) {
+  useBack(onCancel);
   const [prog, setProg] = useState(0);
   const pad = useRef<HTMLDivElement>(null);
   const st = useRef<{ a: number | null; sum: number }>({ a: null, sum: 0 });
@@ -396,8 +398,10 @@ export function End({ g, title, total, start, again, onExit }: { g: G; title: st
         </div>
       )}
       <div className="spacer" />
-      <button className="btn primary wide big" onClick={again}>▶ Altro turno</button>
-      <button className="btn ghost wide" onClick={onExit}>Torna alla home</button>
+      <div className="over-foot">
+        <button className="btn ghost" onClick={onExit}>Home</button>
+        <button className="btn primary big" onClick={again}><Icon name="play" size={22} /> Altro turno</button>
+      </div>
     </div>
   );
 }

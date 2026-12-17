@@ -80,6 +80,11 @@ export function TopBar({ title, onExit, right }: { title: string; onExit: () => 
   );
 }
 
+/** la X dei fogli: resta in vista anche scorrendo, così si chiude senza arrivare in fondo */
+export function SheetX({ onClose }: { onClose: () => void }) {
+  return <button type="button" className="sheet-x" onClick={onClose} aria-label="Chiudi"><Icon name="x" size={22} /></button>;
+}
+
 /** numero che "rotola" fino al valore: piccolo premio visivo ogni volta che cresce */
 export function useCountUp(target: number, dur = 900, delay = 0) {
   const [v, setV] = useState(0);

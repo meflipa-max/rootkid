@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBack } from '../lib/back';
 import { Icon } from '../components/Icon';
 import { DishPic } from '../components/Ing';
 import { DishViewer } from '../three/DishViewer';
@@ -40,6 +41,7 @@ export function Learn({ pool, onExit }: { pool: Dish[]; onExit: () => void }) {
     }
     onExit();
   };
+  useBack(exit);
 
   if (finished) {
     return (

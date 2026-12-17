@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
+import { useBack } from '../lib/back';
+import { SheetX } from '../components/ui';
 import { CAT_ING, Icon } from '../components/Icon';
 import { useApp } from '../store';
-import { CATEGORIES, catOf, isPizza, PIZZA_INGREDIENTS } from '../lib/data';
+import { CATEGORIES, catOf, isActive, isPizza, PIZZA_INGREDIENTS } from '../lib/data';
 import { STATIONS, layoutOf, universeOf, type StationId } from '../lib/station';
 import { delPhoto, savePhoto, usePhoto } from '../lib/photos';
 import { sfx } from '../lib/fx';
 import { aliasList } from '../lib/aliases';
 import type { Category, Dish } from '../lib/types';
-import { cap } from '../lib/emoji';
+import { cap, soft } from '../lib/emoji';
 import { Ing } from '../components/Ing';
 import { BanchiPicker, TextSize, banchiOf } from '../components/Welcome';
 import { InstallCard } from '../components/Install';
@@ -21,7 +23,7 @@ function Editor({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
   // mentre scrivi una ricetta l'app non si ricarica per aggiornarsi
   useHoldUpdate(true);
   const [name, setName] = useState(dish?.name ?? '');
-  const [category, setCategory] = useState<Category>(dish?.category ?? 'hamburger');
+  const [category, setCategory] = useState<Category>(dish?.category ?? CATEGORIES[0].id);
   const [rows, setRows] = useState<{ t: string; after: boolean }[]>(() =>
     (dish?.ingredients ?? ['']).map((t) => ({ t, after: !!dish?.after?.some((a) => a.toLowerCase() === t.toLowerCase()) })),
   );
@@ -36,6 +38,14 @@ function Editor({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
   const panino = category === 'hamburger' || category === 'focacce';
   const ings = rows.map((r) => r.t.trim()).filter(Boolean);
   const ok = name.trim() && ings.length > 0;
+
+  // chiudere per sbaglio (un tocco fuori, Indietro) non deve buttare via quello che hai scritto
+  const now = JSON.stringify([name, category, rows, ordered, popular, why, inMenu]);
+  const first = useRef(now);
+  const close = () => {
+    if (now === first.current || confirm('Chiudere senza salvare le modifiche?')) onClose();
+  };
+  useBack(close);
 
   const set = (i: number, p: Partial<{ t: string; after: boolean }>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const move = (i: number, d: number) =>
@@ -76,10 +86,11 @@ function Editor({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
   };
 
   return (
-    <div className="modal" onClick={onClose}>
+    <div className="modal" onClick={close}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={close} />
         <h3>{dish ? 'Modifica ricetta' : 'Nuovo piatto'}</h3>
-        {dish?.draft && <div className="card warn sm">L'{pizza ? 'uscita dal forno' : 'ordine di montaggio'} di questo piatto è una <b>bozza</b> fatta da me: controllalo e salva, così il gioco insegna come si fa davvero al lavoro.</div>}
+        {dish?.draft && <div className="card warn sm"><span>L'{pizza ? 'uscita dal forno' : 'ordine di montaggio'} di questo piatto è una <b>bozza</b> fatta da me: controllalo e salva, così il gioco insegna come si fa davvero al lavoro.</span></div>}
         <label>Nome<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Esagerato" /></label>
         <label>Categoria
           <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
@@ -125,7 +136,7 @@ function Editor({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
               Elimina
             </button>
           )}
-          <button className="btn ghost" onClick={onClose}>Annulla</button>
+          <button className="btn ghost" onClick={close}>Annulla</button>
           <button className="btn primary" disabled={!ok} onClick={save}>Salva</button>
         </div>
       </div>
@@ -142,13 +153,14 @@ function MergeSheet({ from, onClose }: { from: string; onClose: () => void }) {
   useHoldUpdate(true);
   const [q, setQ] = useState('');
   const [to, setTo] = useState<string | null>(null);
+  useBack(() => (to ? setTo(null) : onClose()));
   const low = (x: string) => x.trim().toLowerCase().replace(/^\d+(\/\d+)?\s+/, '');
   const has = (d: Dish) => d.ingredients.some((i) => low(i) === from);
-  const dishes = app.save.dishes.filter(has);
+  const dishes = app.menu.filter(has);
   const [ids, setIds] = useState<string[]>(dishes.map((d) => d.id));
   // tutti i nomi, con le maiuscole come stanno nelle ricette
   const names = new Map<string, string>();
-  for (const d of app.save.dishes) for (const i of d.ingredients) if (!names.has(low(i))) names.set(low(i), i.replace(/^\d+(\/\d+)?\s+/, ''));
+  for (const d of app.menu) for (const i of d.ingredients) if (!names.has(low(i))) names.set(low(i), i.replace(/^\d+(\/\d+)?\s+/, ''));
   for (const i of aliasList(PIZZA_INGREDIENTS)) if (!names.has(low(i))) names.set(low(i), i);
   names.delete(from);
   const f = q.trim().toLowerCase();
@@ -163,6 +175,7 @@ function MergeSheet({ from, onClose }: { from: string; onClose: () => void }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={onClose} />
         <h3><Ing name={from} /> {cap(from)}</h3>
         <div className="muted sm">{dishes.length ? `È in ${dishes.length} ${dishes.length === 1 ? 'piatto' : 'piatti'}.` : 'Non è in nessun piatto: è solo nella lista degli ingredienti delle pizze.'} Se è la stessa cosa di un altro ingrediente, scegli <b>quale usare al suo posto</b>.</div>
         {!to ? (
@@ -207,6 +220,11 @@ function StationEditor({ id, onClose }: { id: StationId; onClose: () => void }) 
   const [list, setList] = useState(() => layoutOf(app.save.station?.[id], universe));
   const [pick, setPick] = useState<number | null>(null);
   const st = STATIONS.find((s) => s.id === id)!;
+  const first = useRef(list);
+  const close = () => {
+    if (list === first.current || confirm('Chiudere senza salvare la postazione?')) onClose();
+  };
+  useBack(close);
   const tapAt = (i: number) => {
     sfx.tap();
     if (pick === null) return setPick(i);
@@ -219,20 +237,22 @@ function StationEditor({ id, onClose }: { id: StationId; onClose: () => void }) 
     setPick(null);
   };
   return (
-    <div className="modal" onClick={onClose}>
+    <div className="modal" onClick={close}>
       <div className="modal-in" onClick={(e) => e.stopPropagation()}>
+        <SheetX onClose={close} />
         <h3>{st.name}</h3>
         <div className="muted sm">Sistemala come al lavoro: <b>tocca un ingrediente, poi tocca il posto</b> dove sta sul tuo banco. Nel turno lo troverai sempre lì: anche la memoria dei posti ti aiuta a ricordare.</div>
         <div className="station-grid">
           {list.map((t, i) => (
             <button key={t} className={`itile ${pick === i ? 'picked' : ''}`} onClick={() => tapAt(i)}>
               <span className="t-e"><Ing name={t} /></span>
-              <span className="t-l">{cap(t)}</span>
+              <span className="t-l">{soft(cap(t))}</span>
             </button>
           ))}
         </div>
+        <button className="btn ghost sm" onClick={() => { if (confirm('Rimettere gli ingredienti nell\'ordine di partenza?')) { app.setStation(id, null); onClose(); } }}>Rimetti l'ordine di partenza</button>
         <div className="modal-btns">
-          <button className="btn ghost" onClick={() => { app.setStation(id, null); onClose(); }}>Ripristina</button>
+          <button className="btn ghost" onClick={close}>Annulla</button>
           <button className="btn primary" onClick={() => { app.setStation(id, list); sfx.win(); onClose(); }}>Salva</button>
         </div>
       </div>
@@ -246,18 +266,20 @@ export function Settings() {
   const [edit, setEdit] = useState<Dish | 'new' | null>(null);
   const [io, setIo] = useState('');
   const [msg, setMsg] = useState('');
-  const [filter, setFilter] = useState<Category | 'all' | 'pizze'>('all');
+  const [filter, setFilter] = useState<Category | 'all'>('all');
   const [showIngs, setShowIngs] = useState(true);
   const [merge, setMerge] = useState<string | null>(null);
+  /** nomi come sono scritti nelle ricette (Cetara, EVO…): la chiave degli ingredienti è tutta minuscola */
+  const shown = new Map<string, string>();
   const allIngs = (() => {
     const m = new Map<string, number>();
     const add = (raw: string, n: number) => {
       const k = raw.trim().toLowerCase().replace(/^\d+(\/\d+)?\s+/, '');
       if (!k || /^pezz/.test(k)) return;
       m.set(k, (m.get(k) ?? 0) + n);
+      if (!shown.has(k)) shown.set(k, raw.trim().replace(/^\d+(\/\d+)?\s+/, ''));
     };
-    if (filter === 'all' || filter === 'pizze') aliasList(PIZZA_INGREDIENTS).forEach((i) => add(i, 0));
-    if (filter !== 'pizze') app.save.dishes.filter((d) => filter === 'all' || d.category === filter).forEach((d) => d.ingredients.forEach((i) => add(i, 1)));
+    app.menu.filter((d) => filter === 'all' || d.category === filter).forEach((d) => d.ingredients.forEach((i) => add(i, 1)));
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'it'));
   })();
   const filterBar = (
@@ -268,11 +290,10 @@ export function Settings() {
           <Ing name={CAT_ING[c.id]} /> {c.name} ({app.menu.filter((d) => d.category === c.id).length})
         </button>
       ))}
-      <button className={`chip ${filter === 'pizze' ? 'sel' : ''}`} onClick={() => setFilter('pizze')}>Pizze</button>
     </div>
   );
-  const toVerify = app.save.dishes.filter((d) => d.verify).length;
-  const drafts = app.save.dishes.filter((d) => d.draft);
+  const toVerify = app.menu.filter((d) => d.verify).length;
+  const drafts = app.menu.filter((d) => d.draft);
   const [station, setStation] = useState<StationId | null>(null);
 
   return (
@@ -299,7 +320,7 @@ export function Settings() {
       <h3 className="h3">La tua postazione</h3>
       <section className="card">
         <div className="muted sm">Ogni ingrediente sta sempre nello stesso posto del bancone. Sistemalo come il tuo banco al lavoro.</div>
-        {STATIONS.map((st) => (
+        {STATIONS.filter((st) => st.cats.some(isActive)).map((st) => (
           <button key={st.id} className="recipe" onClick={() => setStation(st.id)}>
             <div className="recipe-n">{st.name} {app.save.station?.[st.id] && <span className="badge">tua</span>}</div>
             <div className="muted sm">{universeOf(st.id, app.menu).length} {st.id === 'fritti' ? 'pezzi' : 'ingredienti'}</div>
@@ -329,13 +350,12 @@ export function Settings() {
       )}
       {drafts.length > 0 && (
         <div className="card warn sm">
-          <b>Bozze da controllare ({drafts.length}).</b> L'ordine di montaggio di {drafts.filter((d) => d.ordered).length} panini e cosa va dopo il forno su {drafts.filter((d) => d.after).length} pizze li ho proposti io, con una regola generale. Aprili e correggili come li fate al lavoro: segnati con <Icon name="layers" size={14} />.
+          <span><b>Bozze da controllare ({drafts.length}).</b> {drafts.some((d) => d.ordered) ? `L'ordine di montaggio di ${drafts.filter((d) => d.ordered).length} panini e cosa` : 'Cosa'} va dopo il forno su {drafts.filter((d) => d.after).length} pizze l'ho proposto io, con una regola generale. Aprili e correggili come li fate al lavoro: segnati con <Icon name="layers" size={14} />.</span>
         </div>
       )}
       {filterBar}
-      {filter === 'pizze' && <div className="card muted sm">Le pizze non sono ancora piatti dell'app: qui trovi solo i loro ingredienti, nella sezione Ingredienti.</div>}
       {CATEGORIES.map((c) => {
-        if (filter === 'pizze' || (filter !== 'all' && filter !== c.id)) return null;
+        if (filter !== 'all' && filter !== c.id) return null;
         const all = app.save.dishes.filter((d) => d.category === c.id);
         if (!all.length) return null;
         const row = (d: Dish) => (
@@ -373,7 +393,7 @@ export function Settings() {
         {showIngs && (
           <div className="chips">
             {allIngs.map(([name, n]) => (
-              <button key={name} className="chip" onClick={() => setMerge(name)}><Ing name={name} /> {cap(name)} {n > 0 && <span className="muted sm">×{n}</span>}</button>
+              <button key={name} className="chip" onClick={() => setMerge(name)}><Ing name={name} /> {cap(shown.get(name) ?? name)} {n > 0 && <span className="muted sm">×{n}</span>}</button>
             ))}
           </div>
         )}

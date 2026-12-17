@@ -1001,6 +1001,505 @@ def cacioricotta():
 
 
 # ======================================================================
+# MENU DI SETTEMBRE 2026: quello che mancava per le pizze classiche e speciali
+# ======================================================================
+
+def half_ball(r, seg=18, ring=10, keep=-1):
+    """mezza sfera: keep = 1 tiene la metà di sopra, -1 quella di sotto"""
+    bm = sphere(r, seg, ring)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z * keep < -0.002], context='VERTS')
+    return bm
+
+
+def datterino_half(x, y, rot):
+    """mezzo datterino, con la polpa e i semi in vista"""
+    part(half_ball(0.042, 16, 8), '#c8261a', loc=(x, y, 0.04), rot=(0, 0, rot), scale=(1.5, 1, 0.9), rough=0.25)
+    part(cyl(0.041, 0.041, 0.005, 18), '#e8583a', loc=(x, y, 0.037), rot=(0, 0, rot), scale=(1.5, 1, 1), rough=0.4)
+    c, s = math.cos(rot), math.sin(rot)
+    for k in (-1, 0, 1):
+        for sd in (-1, 1):
+            dx, dy = k * 0.024, sd * 0.015
+            part(sphere(0.006, 6, 4), '#f6dc86', loc=(x + c * dx - s * dy, y + s * dx + c * dy, 0.043), rot=(0, 0, rot), scale=(1.5, 1, 0.5))
+
+
+def datterini():
+    # datterini rossi: ovali e lucidi, sul rametto, con due già tagliati a metà
+    stem = [(-0.2, 0.1, 0.1), (-0.08, 0.12, 0.125), (0.05, 0.1, 0.125), (0.17, 0.12, 0.1)]
+    part(tube(stem, 0.007, 6), '#5a8a3a', rough=0.6)
+    for i, (x, y) in enumerate([(-0.16, 0.05), (-0.04, 0.05), (0.08, 0.04), (0.19, 0.07)]):
+        r = -math.pi / 2 + (i - 1.5) * 0.14
+        part(sphere(0.05, 18, 12), '#d62a1c', loc=(x, y - 0.03, 0.05), rot=(0, 0, r), scale=(1.5, 1, 1), rough=0.2)
+        part(cyl(0.02, 0.004, 0.016, 5), '#4f8a30', loc=(x, y + 0.042, 0.065), rot=(-1.1, 0, 0), rough=0.6)
+        part(tube([(x, y + 0.045, 0.07), (x + 0.01, y + 0.06, 0.115)], 0.005, 5), '#5a8a3a')
+    datterino_half(-0.08, -0.14, 0.3)
+    datterino_half(0.08, -0.15, -0.4)
+    done('datterini')
+    for i, (x, y) in enumerate(ring_pos(6, 0.15) + [(0, 0)]):
+        datterino_half(x, y, i * 1.3)
+    done('datterini__layer')
+
+
+def oil_bottle(x=0.0, y=0.0):
+    """bottiglia d'olio verde-oro, con l'etichetta, l'oliva e il tappo versatore"""
+    part(cyl(0.08, 0.08, 0.24, 24), '#b3a52a', loc=(x, y, 0), rough=0.15)
+    part(cyl(0.082, 0.082, 0.1, 24), '#f4ead0', loc=(x, y, 0.07), rough=0.7)
+    part(sphere(0.026, 12, 8), '#5f7d2a', loc=(x, y - 0.08, 0.115), scale=(0.8, 0.35, 1.1), rough=0.5)
+    part(cyl(0.08, 0.026, 0.06, 24), '#b3a52a', loc=(x, y, 0.24), rough=0.15)
+    part(cyl(0.026, 0.026, 0.07, 14), '#b3a52a', loc=(x, y, 0.295), rough=0.15)
+    part(cyl(0.032, 0.03, 0.03, 14), '#2b211c', loc=(x, y, 0.36), rough=0.4)
+    part(tube([(x, y, 0.385), (x + 0.01, y, 0.42), (x + 0.04, y, 0.445)], [0.013, 0.01, 0.007], 8), '#c9ced2', rough=0.25)
+
+
+def oil_threads():
+    """il giro d'olio a filo sulla pizza"""
+    pts = []
+    for k in range(50):
+        t = k / 49
+        a, r = t * 2.3 * math.tau, 0.25 - 0.2 * t
+        pts.append((math.cos(a) * r * (1 + 0.08 * math.sin(a * 3)), math.sin(a) * r, 0.008))
+    part(tube(pts, [0.007 + 0.005 * abs(math.sin(k * 0.9)) for k in range(50)], 6), '#d2b52e', scale=(1, 1, 0.8), rough=0.12)
+    for k in range(7):
+        a, d = rnd.uniform(0, math.tau), rnd.uniform(0.05, 0.25)
+        part(sphere(0.017, 10, 6), '#d8bc38', loc=(math.cos(a) * d, math.sin(a) * d, 0.004), scale=(1, 1, 0.45), rough=0.12)
+
+
+def olio():
+    oil_bottle()
+    done('olio')
+    oil_threads()
+    done('olio__layer')
+
+
+def garlic_clove(x, y, z, rot):
+    """spicchio d'aglio: grosso da una parte, a punta dall'altra"""
+    pts = [(-0.05 + 0.1 * k / 8, 0.012 * math.sin(k / 8 * math.pi), 0) for k in range(9)]
+    radii = [0.034 * r for r in (0.3, 0.75, 0.97, 1, 0.92, 0.75, 0.52, 0.3, 0.12)]
+    part(tube(pts, radii, 12), '#f4ead2', loc=(x, y, z), rot=(0, 0, rot), rough=0.45)
+
+
+def oliaglio():
+    # olio all'aglio: la stessa bottiglia, ma davanti c'è la testa d'aglio con due spicchi
+    oil_bottle(-0.1, 0.06)
+    for k in range(8):
+        a = k / 8 * math.tau
+        part(sphere(0.045, 12, 8), '#fbf5ea' if k % 2 else '#eddcd8', loc=(0.1 + math.cos(a) * 0.042, -0.04 + math.sin(a) * 0.042, 0.055), scale=(0.9, 0.9, 1.25), rough=0.6)
+    part(cyl(0.05, 0.014, 0.06, 12), '#f3e8da', loc=(0.1, -0.04, 0.09), rough=0.6)
+    part(tube([(0.1, -0.04, 0.14), (0.108, -0.04, 0.19)], [0.014, 0.009], 8), '#d9c7a8', rough=0.8)
+    garlic_clove(-0.04, -0.14, 0.034, 0.5)
+    garlic_clove(0.2, -0.15, 0.034, 2.4)
+    done('oliaglio')
+    oil_threads()
+    for i, (x, y) in enumerate(ring_pos(6, 0.15)):
+        # lamelle d'aglio dorate
+        part(slab(ellipse(0.032, 0.018, 12), 0.008), '#f7e8c0', loc=(x, y, 0.012), rot=(0.1, 0.1, i * 1.7), rough=0.5)
+    done('oliaglio__layer')
+
+
+def basil_leaf(x, y, z, rot, s=1.0, tilt=-0.15, color='#2f8a2c'):
+    """foglia di basilico: larga, bombata e lucida, con la nervatura chiara"""
+    bm = slab(leaf(0.17 * s, 0.115 * s, 14), 0.006)
+    warp(bm, lambda c: Vector((c.x, c.y, c.z - 5.5 * c.y * c.y / s - 1.2 * (c.x - 0.08 * s) ** 2 / s)))
+    part(bm, color, loc=(x, y, z), rot=(0, tilt, rot), rough=0.35)
+    mid = tube([(t * 0.16 * s, 0, 0.007 - 1.2 * (t * 0.16 * s - 0.08 * s) ** 2 / s) for t in [k / 6 for k in range(7)]], 0.0035 * s, 5)
+    part(mid, '#8cc45a', loc=(x, y, z), rot=(0, tilt, rot), rough=0.5)
+
+
+def basilico():
+    # basilico: il ciuffo, con le foglie grandi sotto e le piccole in cima
+    for i in range(5):
+        a = i / 5 * math.tau
+        basil_leaf(math.cos(a) * 0.02, math.sin(a) * 0.02, 0.05, a, 1.25, -0.1, '#2f8a2c' if i % 2 else '#3a9a34')
+    for i in range(4):
+        a = i / 4 * math.tau + 0.5
+        basil_leaf(math.cos(a) * 0.01, math.sin(a) * 0.01, 0.085, a, 0.85, -0.45, '#46a83c')
+    part(sphere(0.02, 10, 6), '#6cc050', loc=(0, 0, 0.1), rough=0.5)
+    done('basilico')
+    for i, (x, y) in enumerate(ring_pos(5, 0.1) + [(0.02, 0.0)]):
+        basil_leaf(x, y, 0.03, i * 1.9, 0.85, 0.0, '#2f8a2c' if i % 2 else '#3a9a34')
+    done('basilico__layer')
+
+
+def flakes(n, rad, z, colors, size, seed, heap=0.0):
+    """briciole secche (origano, polvere d'oliva): a mucchietto se heap > 0"""
+    rr = random.Random(seed)
+    for k in range(n):
+        a, d = rr.uniform(0, math.tau), math.sqrt(rr.uniform(0, 1)) * rad
+        zz = z + heap * (1 - (d / rad) ** 2)
+        part(box(size * rr.uniform(0.7, 1.6), size * rr.uniform(0.5, 0.9), size * 0.4), colors[k % len(colors)], loc=(math.cos(a) * d, math.sin(a) * d, zz),
+             rot=(rr.uniform(-0.4, 0.4), rr.uniform(-0.4, 0.4), rr.uniform(0, 3)), rough=0.9, smooth=False)
+
+
+def origano():
+    # origano secco: il mucchietto sbriciolato nella ciotolina bianca e il rametto coi fiorellini
+    part(cyl(0.1, 0.15, 0.07, 28), '#f4efe6', loc=(0, 0, 0), rough=0.35)
+    part(lumpy(sphere(0.138, 20, 10), 0.01, 22, 3), '#6f7a3c', loc=(0, 0, 0.06), scale=(1, 1, 0.35), rough=0.95, smooth=False)
+    flakes(60, 0.12, 0.068, ['#8a9450', '#56622c', '#a3a862'], 0.02, 5, 0.045)
+    pts = [(0.1 + t * 0.2, -0.2 + t * 0.16, 0.02 + 0.03 * math.sin(t * 3)) for t in [k / 6 for k in range(7)]]
+    part(tube(pts, 0.006, 5), '#7a6a3c', rough=0.8)
+    for p in pts[1:]:
+        for sd in (-1, 1):
+            part(slab(leaf(0.05, 0.026, 6), 0.004), '#75853f', loc=p, rot=(0, -0.2, 0.67 + sd * 1.0), rough=0.8)
+    for k in range(5):
+        part(sphere(0.013, 6, 4), '#c9b0c4', loc=(pts[-1][0] + rnd.uniform(-0.02, 0.02), pts[-1][1] + rnd.uniform(-0.02, 0.02), pts[-1][2] + rnd.uniform(0, 0.02)), smooth=False)
+    done('origano')
+    flakes(46, 0.24, 0.0, ['#7c8744', '#56622c', '#98a058'], 0.022, 6)
+    done('origano__layer')
+
+
+def anchovy(x, y, z, rot, length=0.3, curl=0.25, flip=1):
+    """filetto d'alice: lungo, a punta, bruno-rosato con la striscia argentata"""
+    n = 14
+
+    def line(t, off=0.0):
+        return (t * length - length / 2, flip * curl * 0.22 * math.sin(t * math.pi) + off, 0)
+
+    radii = [0.026 * max(0.0, math.sin(math.pi * min(1, 0.12 + t * 0.88))) ** 0.7 * (1 - 0.35 * t) + 0.002 for t in [k / n for k in range(n + 1)]]
+    part(tube([line(k / n) for k in range(n + 1)], radii, 8), '#8f5a48', loc=(x, y, z), rot=(0, 0, rot), scale=(1, 1, 0.55), rough=0.22)
+    part(tube([line(k / n, 0.008) for k in range(1, n)], [r * 0.42 for r in radii[1:n]], 6), '#c3c9d0', loc=(x, y, z + 0.007), rot=(0, 0, rot), scale=(1, 1, 0.6), rough=0.15)
+    part(tube([line(k / n, -0.006) for k in range(2, n - 1)], 0.003, 4), '#5a2f26', loc=(x, y, z + 0.0125), rot=(0, 0, rot), rough=0.4)
+
+
+def alici():
+    # alici di Cetara: i filetti sott'olio sul piattino azzurro, uno arrotolato col cappero
+    part(cyl(0.2, 0.25, 0.025, 30), '#5b93b5', rough=0.3)
+    part(cyl(0.2, 0.2, 0.004, 30), '#d9c24e', loc=(0, 0, 0.024), rough=0.1)
+    for i in range(4):
+        anchovy(-0.02 + 0.01 * i, -0.1 + i * 0.058, 0.04, 0.12, 0.34, 0.12, 1 if i % 2 else -1)
+    pts = [(math.cos(t) * (0.02 + t * 0.006), math.sin(t) * (0.02 + t * 0.006), 0) for t in [k / 26 * 8 for k in range(27)]]
+    part(tube(pts, [0.016] * 24 + [0.012, 0.008, 0.003], 7), '#8f5a48', loc=(0.12, 0.13, 0.055), scale=(1, 1, 1.6), rough=0.22)
+    part(sphere(0.02, 10, 6), '#6f8a3a', loc=(0.12, 0.13, 0.085), rough=0.5)
+    done('alici')
+    for i in range(5):
+        a = i / 5 * math.tau
+        anchovy(math.cos(a) * 0.12, math.sin(a) * 0.12, 0.015, a + 1.2, 0.24, 0.35, 1 if i % 2 else -1)
+    done('alici__layer')
+
+
+def tuna_chunk(x, y, z, rot, s, i):
+    """pezzo di tonno: si vedono le falde"""
+    c, sn = math.cos(rot), math.sin(rot)
+    for k in range(4):
+        bm = box(0.1 * s, 0.028 * s, 0.05 * s)
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=2, use_grid_fill=True)
+        off = (k - 1.5) * 0.026 * s
+        part(lumpy(bm, 0.009, 24, i * 3 + k), '#dba690' if k % 2 else '#c98c74', loc=(x - sn * off, y + c * off, z), rot=(0.12 * (k - 1.5), 0, rot), rough=0.75, smooth=False)
+
+
+def tonno():
+    # tonno: la scatoletta aperta piena di filetti, e due pezzi fuori
+    part(cyl(0.17, 0.17, 0.09, 32), '#b9c0c5', loc=(-0.04, 0.03, 0), rough=0.25)
+    part(torus(0.17, 0.009, 32, 6), '#dde2e5', loc=(-0.04, 0.03, 0.09), rough=0.2)
+    part(cyl(0.172, 0.172, 0.045, 32), '#2f6f9a', loc=(-0.04, 0.03, 0.02), rough=0.4)
+    part(cyl(0.158, 0.158, 0.004, 28), '#d8b84a', loc=(-0.04, 0.03, 0.088), rough=0.15)
+    for i, (x, y) in enumerate(ring_pos(4, 0.085) + [(0, 0)]):
+        tuna_chunk(-0.04 + x, 0.03 + y, 0.075, i * 1.2, 0.95, i)
+    tuna_chunk(0.18, -0.12, 0, 0.5, 1.15, 7)
+    tuna_chunk(0.05, -0.2, 0, 2.0, 0.85, 9)
+    done('tonno')
+    for i, (x, y) in enumerate(ring_pos(6, 0.15) + [(0, 0)]):
+        tuna_chunk(x, y, 0, i * 1.1, rnd.uniform(0.7, 0.95), i + 12)
+    done('tonno__layer')
+
+
+def onion_ring(x, y, z, r, tilt=0.0, rot=0.0):
+    """anello di cipolla rossa: bianco dentro, viola fuori"""
+    part(torus(r, 0.011, 22, 6), '#f6e3ee', loc=(x, y, z), rot=(tilt, 0, rot), rough=0.35)
+    part(torus(r + 0.009, 0.0085, 22, 6), '#a3306e', loc=(x, y, z), rot=(tilt, 0, rot), rough=0.3)
+
+
+def lathe(profile, seg=24):
+    """solido di rotazione: profilo = [(raggio, z), …] dal basso in alto"""
+    bm = bmesh.new()
+    rings = [[bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for a in [k / seg * math.tau for k in range(seg)]] for r, z in profile]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    return bm
+
+
+def tropea():
+    # cipolla rossa di Tropea: allungata, viola, con la punta secca, e gli anelli tagliati davanti
+    prof = [(0.02, 0.0), (0.07, 0.015), (0.105, 0.05), (0.115, 0.09), (0.105, 0.13), (0.08, 0.17), (0.05, 0.205), (0.026, 0.235), (0.014, 0.265)]
+    part(lathe(prof), '#9a2a66', loc=(-0.07, 0.07, 0), rough=0.22, sub=1)
+    for k in range(10):
+        a = k / 10 * math.tau
+        part(tube([(math.cos(a) * r * 0.985, math.sin(a) * r * 0.985, z) for r, z in prof], 0.003, 4), '#cf74a6', loc=(-0.07, 0.07, 0), rough=0.3)
+    part(tube([(-0.07, 0.07, 0.255), (-0.065, 0.07, 0.3), (-0.045, 0.075, 0.34)], [0.016, 0.011, 0.005], 8), '#c9a27a', rough=0.8)
+    for x, y, r in [(0.1, -0.1, 0.075), (0.1, -0.1, 0.046), (0.1, -0.1, 0.02), (-0.08, -0.15, 0.06), (-0.08, -0.15, 0.032), (0.2, 0.03, 0.05)]:
+        onion_ring(x, y, 0.012, r)
+    done('tropea')
+    for i, (x, y) in enumerate(ring_pos(6, 0.15) + [(0, 0)]):
+        onion_ring(x, y, 0.012 + 0.008 * (i % 3), rnd.uniform(0.042, 0.07), rnd.uniform(-0.12, 0.12), i)
+        if i % 2:
+            onion_ring(x, y, 0.012, 0.024)
+    done('tropea__layer')
+
+
+def artichoke_wedge(x, y, z, rot, s=1.0):
+    """spicchio di carciofo sott'olio: foglie a ventaglio verde-oliva, cuore giallo e gambo"""
+    c, sn = math.cos(rot), math.sin(rot)
+    for k in range(5):
+        a = (k - 2) * 0.3
+        part(cup(slab(leaf(0.15 * s, 0.06 * s, 8), 0.012 * s), 2.0), '#8f9a4a' if k % 2 else '#a9ae5e', loc=(x, y, z + 0.006 * (2 - abs(k - 2))), rot=(0, -0.08, rot + a), rough=0.4)
+        part(sphere(0.011 * s, 6, 4), '#7a5a6a', loc=(x + math.cos(rot + a) * 0.13 * s, y + math.sin(rot + a) * 0.13 * s, z + 0.04), smooth=False)
+    part(sphere(0.036 * s, 12, 8), '#e9dc94', loc=(x + c * 0.035 * s, y + sn * 0.035 * s, z + 0.024), rot=(0, 0, rot), scale=(1.3, 1, 0.6), rough=0.45)
+    part(cyl(0.02 * s, 0.026 * s, 0.07 * s, 10), '#c3c27a', loc=(x - c * 0.065 * s, y - sn * 0.065 * s, z + 0.02), rot=(0, math.pi / 2, rot), rough=0.5)
+
+
+def carciofi():
+    # carciofi: gli spicchi sott'olio, a ventaglio
+    artichoke_wedge(-0.1, -0.07, 0.0, 0.5, 1.25)
+    artichoke_wedge(0.07, -0.02, 0.02, 0.1, 1.15)
+    artichoke_wedge(-0.08, 0.11, 0.0, 0.9, 1.15)
+    done('carciofi')
+    for i, (x, y) in enumerate(ring_pos(5, 0.12)):
+        artichoke_wedge(x, y, 0.0, i * 1.25 + 0.4, 0.85)
+    done('carciofi__layer')
+
+
+def olive_one(x, y, z, rot, color='#4a2f3f'):
+    part(sphere(0.047, 16, 10), color, loc=(x, y, z), rot=(0, 0, rot), scale=(1.25, 1, 1), rough=0.18)
+    part(sphere(0.014, 8, 6), '#1d1016', loc=(x + math.cos(rot) * 0.055, y + math.sin(rot) * 0.055, z), rot=(0, 0, rot), scale=(0.5, 1, 1), rough=0.8)
+
+
+OLIVE = ['#4a2f3f', '#6a4238', '#3a2430', '#5c4a3a']
+
+
+def olive():
+    # olive Leccino: piccole, dal viola al bruno, nella ciotolina con la fogliolina d'ulivo
+    part(cyl(0.12, 0.18, 0.08, 28), '#e8d9b8', rough=0.5)
+    for i, (x, y) in enumerate(ring_pos(8, 0.115) + ring_pos(4, 0.05)):
+        olive_one(x, y, 0.085 + (0.03 if i >= 8 else 0), i * 1.4 + 2.8, OLIVE[i % 4])
+    for k, r in enumerate((-0.9, -0.2)):
+        part(wave(slab(leaf(0.2, 0.05, 10), 0.006), 0.006, 20), '#7a8f5a', loc=(0.1, -0.13, 0.03 + k * 0.01), rot=(0, -0.1, r), rough=0.5)
+    done('olive')
+    for i, (x, y) in enumerate(ring_pos(6, 0.16) + [(0.02, 0.0)]):
+        olive_one(x, y, 0.04, i * 1.7, OLIVE[i % 4])
+    done('olive__layer')
+
+
+def polvolive():
+    # polvere di olive nere: terra nera e fine, a montagnola sul cucchiaio di legno
+    part(lumpy(sphere(0.15, 24, 12), 0.003, 10, 1), '#b9854a', loc=(-0.06, 0.04, 0.04), scale=(1, 0.82, 0.28), rough=0.7)
+    part(tube([(0.06, 0.0, 0.045), (0.18, -0.06, 0.05), (0.3, -0.12, 0.055)], [0.026, 0.018, 0.022], 10), '#b9854a', rough=0.7)
+    part(lumpy(sphere(0.125, 22, 12), 0.012, 26, 4), '#2a1c26', loc=(-0.06, 0.04, 0.066), scale=(1, 0.82, 0.55), rough=1.0, smooth=False)
+    rr = random.Random(31)
+    for k in range(60):
+        a, d = rr.uniform(0, math.tau), math.sqrt(rr.uniform(0, 1)) * 0.11
+        part(box(0.014, 0.011, 0.009), ['#4a3340', '#17101a', '#5d4450'][k % 3], loc=(-0.06 + math.cos(a) * d, 0.04 + math.sin(a) * d * 0.82, 0.066 + 0.066 * math.sqrt(max(0, 1 - (d / 0.125) ** 2))),
+             rot=(rr.uniform(0, 1), 0, rr.uniform(0, 3)), rough=1.0, smooth=False)
+    olive_one(0.1, -0.16, 0.047, 0.5, '#20141c')
+    olive_one(-0.02, -0.18, 0.047, 2.4, '#20141c')
+    done('polvolive')
+    flakes(70, 0.23, 0.0, ['#2a1c26', '#17101a', '#43303c'], 0.02, 8)
+    done('polvolive__layer')
+
+
+def caper(x, y, z, rot, s=1.0):
+    """cappero: bocciolo a goccia con le righe, e il gambetto"""
+    bm = sphere(0.032 * s, 12, 8)
+    warp(bm, lambda c: Vector((c.x * 1.25, c.y * (1 - 6 * max(0, c.x)), c.z * (1 - 6 * max(0, c.x)))))
+    part(bm, '#6f8a34', loc=(x, y, z), rot=(0, 0, rot), rough=0.45)
+    c, sn = math.cos(rot), math.sin(rot)
+    for k in (-1, 1):
+        part(tube([(-0.03 * s, 0, 0.012 * s), (0.0, k * 0.012 * s, 0.029 * s), (0.034 * s, 0, 0.018 * s)], 0.003 * s, 4), '#a9bd62', loc=(x, y, z), rot=(0, 0, rot))
+    part(tube([(x - c * 0.036 * s, y - sn * 0.036 * s, z), (x - c * 0.058 * s, y - sn * 0.058 * s, z + 0.006)], 0.005 * s, 5), '#93a552')
+
+
+def capperi():
+    # capperi: i boccioli sotto sale, coi granelli bianchi, sul piattino di terracotta
+    part(cyl(0.22, 0.23, 0.014, 30), '#c66a45', rough=0.6)
+    for i, (x, y) in enumerate(ring_pos(9, 0.14) + ring_pos(5, 0.065)):
+        caper(x, y, 0.042, i * 2.1, 1.15)
+    for i, (x, y) in enumerate(ring_pos(4, 0.07, 1.1)):
+        caper(x, y, 0.085, i * 1.7, 1.15)
+    rr = random.Random(12)
+    for k in range(30):
+        a, d = rr.uniform(0, math.tau), rr.uniform(0.04, 0.2)
+        part(box(0.012, 0.012, 0.01), '#fffdf7', loc=(math.cos(a) * d, math.sin(a) * d, 0.015 if d > 0.17 else 0.06), rot=(0, 0, rr.uniform(0, 3)), rough=0.3, smooth=False)
+    done('capperi')
+    for i, (x, y) in enumerate(ring_pos(8, 0.18) + ring_pos(4, 0.08)):
+        caper(x, y, 0.027, i * 2.1, 0.95)
+    done('capperi__layer')
+
+
+def grill_slice(poly, flesh, skin, loc, rot, lines, t=0.018, scale=1.0):
+    """fetta grigliata: polpa, buccia sul bordo e le righe nere della piastra"""
+    big = [(x * scale, y * scale) for x, y in poly]
+    part(slab([(x * 1.07, y * 1.07) for x, y in big], t * 0.9), skin, loc=loc, rot=rot, rough=0.4)
+    part(slab(big, t), flesh, loc=(loc[0], loc[1], loc[2] + 0.002), rot=rot, rough=0.5)
+    c, s = math.cos(rot[2]), math.sin(rot[2])
+    for dx, half in lines:
+        dx, half = dx * scale, half * scale
+        part(box(0.013, half * 2, 0.005), '#3a1f12', loc=(loc[0] + c * dx, loc[1] + s * dx, loc[2] + t + 0.0005), rot=rot, rough=0.8)
+
+
+def grigliate():
+    # verdure grigliate: zucchina lunga, melanzana tonda e falde di peperone, con le righe della piastra
+    zuc, mel = ellipse(0.17, 0.052, 22), ellipse(0.11, 0.1, 22)
+    zl = [(-0.1, 0.038), (-0.05, 0.046), (0.0, 0.05), (0.05, 0.046), (0.1, 0.038)]
+    ml = [(-0.06, 0.075), (-0.02, 0.092), (0.02, 0.092), (0.06, 0.075)]
+    pep = [(-0.13, -0.04), (-0.05, -0.052), (0.06, -0.045), (0.13, -0.03), (0.13, 0.035), (0.05, 0.05), (-0.06, 0.045), (-0.13, 0.04)]
+    pl = [(-0.08, 0.04), (-0.02, 0.043), (0.04, 0.042), (0.09, 0.034)]
+    grill_slice(mel, '#e6d3a0', '#4b2450', (-0.12, 0.09, 0.0), (0, 0, 0.3), ml, scale=1.15)
+    grill_slice(mel, '#dec890', '#4b2450', (0.07, 0.12, 0.024), (0, 0, 0.9), ml, scale=1.05)
+    grill_slice(zuc, '#dbe39a', '#3f7a2e', (-0.04, -0.06, 0.024), (0, 0, 0.15), zl, scale=1.1)
+    grill_slice(zuc, '#e3e9a8', '#3f7a2e', (0.0, -0.15, 0.0), (0, 0, -0.05), zl, scale=1.05)
+    grill_slice(pep, '#e03a22', '#b8261a', (0.16, -0.02, 0.048), (0, 0, 1.0), pl, scale=1.1)
+    grill_slice(pep, '#f2b82c', '#d3941a', (0.21, -0.12, 0.0), (0, 0, 0.5), pl)
+    done('grigliate')
+    grill_slice(mel, '#e6d3a0', '#4b2450', (-0.13, 0.1, 0.0), (0, 0, 0.3), ml, 0.014, 0.85)
+    grill_slice(mel, '#dec890', '#4b2450', (0.14, -0.1, 0.0), (0, 0, 1.4), ml, 0.014, 0.8)
+    grill_slice(zuc, '#dbe39a', '#3f7a2e', (-0.08, -0.12, 0.004), (0, 0, 0.5), zl, 0.014, 0.85)
+    grill_slice(zuc, '#e3e9a8', '#3f7a2e', (0.08, 0.14, 0.008), (0, 0, -0.4), zl, 0.014, 0.8)
+    grill_slice(pep, '#e03a22', '#b8261a', (0.0, 0.01, 0.02), (0, 0, 1.2), pl, 0.014, 0.8)
+    done('grigliate__layer')
+
+
+def rocket_leaf(x, y, z, rot, s=1.0, tilt=-0.1, color='#3f8a2c'):
+    """foglia di rucola: gambo lungo, lobi laterali e punta larga"""
+    half = [(0.0, 0.004), (0.1, 0.005), (0.115, 0.03), (0.135, 0.034), (0.145, 0.01), (0.175, 0.012), (0.19, 0.042), (0.215, 0.046), (0.225, 0.016),
+            (0.25, 0.022), (0.28, 0.046), (0.32, 0.04), (0.345, 0.018), (0.35, 0.0)]
+    poly = [(px * s, py * s) for px, py in half] + [(px * s, -py * s) for px, py in reversed(half[:-1])]
+    part(wave(slab(poly, 0.006), 0.014 * s, 18 / s, 0, rot), color, loc=(x, y, z), rot=(0, tilt, rot), rough=0.45)
+    rib = tube([(t * 0.33 * s, 0, 0.005) for t in [k / 10 for k in range(11)]], 0.004 * s, 5)
+    part(wave(rib, 0.014 * s, 18 / s, 0, rot), '#a8cf78', loc=(x, y, z), rot=(0, tilt, rot), rough=0.5)
+
+
+def rucola():
+    # rucola: il mazzetto di foglie dentellate, coi gambi insieme
+    for i in range(9):
+        rocket_leaf(-0.16, -0.02, 0.02 + 0.012 * (i % 3), (i - 4) * 0.17 + 0.1, 1.05 + 0.1 * (i % 2), -0.06 - 0.1 * (i % 3), '#3f8a2c' if i % 2 else '#2f7424')
+    done('rucola')
+    for i in range(8):
+        a = i / 8 * math.tau
+        rocket_leaf(math.cos(a) * -0.1, math.sin(a) * -0.1, 0.018 + 0.006 * (i % 3), a + 0.4, 0.8, 0.0, '#3f8a2c' if i % 2 else '#2f7424')
+    done('rucola__layer')
+
+
+def pepi():
+    # mix di pepi: i grani neri, bianchi, rosa e verdi nella ciotolina, e il macinino accanto
+    cols = ['#2b211c', '#e8dcc0', '#d0566a', '#7d8a4a', '#4a3226']
+    part(cyl(0.09, 0.14, 0.06, 28), '#f6f3ee', loc=(0.08, -0.06, 0), rough=0.35)
+    rr = random.Random(21)
+    for k in range(44):
+        a, d = rr.uniform(0, math.tau), math.sqrt(rr.uniform(0, 1)) * 0.11
+        part(sphere(0.02, 8, 6), cols[k % 5], loc=(0.08 + math.cos(a) * d, -0.06 + math.sin(a) * d, 0.058 + 0.03 * (1 - d / 0.12)), rough=0.7)
+    for k, (x, y) in enumerate([(-0.1, -0.2), (-0.04, -0.22), (0.24, -0.16), (-0.13, -0.14)]):
+        part(sphere(0.019, 8, 6), cols[k], loc=(x, y, 0.018), rough=0.7)
+    mill = [(0.06, 0.0), (0.064, 0.02), (0.045, 0.06), (0.034, 0.11), (0.04, 0.16), (0.052, 0.195), (0.052, 0.21), (0.045, 0.215), (0.056, 0.24), (0.04, 0.27), (0.012, 0.28)]
+    part(lathe(mill), '#7a4424', loc=(-0.13, 0.08, 0), rough=0.35)
+    part(torus(0.05, 0.007, 22, 6), '#c9ced2', loc=(-0.13, 0.08, 0.212), rough=0.2)
+    part(sphere(0.016, 10, 8), '#c9ced2', loc=(-0.13, 0.08, 0.29), rough=0.2)
+    done('pepi')
+    rr = random.Random(22)
+    for k in range(44):
+        a, d = rr.uniform(0, math.tau), math.sqrt(rr.uniform(0, 1)) * 0.24
+        part(sphere(rr.uniform(0.007, 0.014), 6, 4), cols[k % 5], loc=(math.cos(a) * d, math.sin(a) * d, 0.008), rough=0.8, smooth=False)
+    done('pepi__layer')
+
+
+def scamorza():
+    # scamorza affumicata: la pera dorata strozzata dallo spago, legata in coppia come in caseificio
+    for i, (x, y, s) in enumerate([(-0.1, 0.03, 1.0), (0.11, -0.03, 0.92)]):
+        prof = [(0.03, 0.0), (0.075, 0.015), (0.102, 0.06), (0.1, 0.11), (0.075, 0.16), (0.04, 0.195), (0.028, 0.215), (0.044, 0.24), (0.045, 0.265), (0.025, 0.285), (0.006, 0.29)]
+        part(lathe([(r * s, z * s) for r, z in prof]), '#d99a48' if i else '#d08e3c', loc=(x, y, 0), rough=0.35, sub=1)
+        part(torus(0.03 * s, 0.009, 16, 6), '#f1e3bd', loc=(x, y, 0.215 * s), rough=0.8)
+    part(tube([(-0.1, 0.0, 0.215), (-0.05, -0.04, 0.19), (0.04, -0.07, 0.175), (0.11, -0.06, 0.198)], 0.006, 6), '#f1e3bd', rough=0.8)
+    done('scamorza')
+    for i, (x, y) in enumerate(ring_pos(5, 0.14) + [(0, 0)]):
+        part(cyl(0.068, 0.068, 0.012, 22), '#c07a2c', loc=(x, y, 0.004 * (i % 3)), rough=0.4)
+        part(cyl(0.06, 0.06, 0.015, 22), '#f6e2ae', loc=(x, y, 0.004 * (i % 3)), rough=0.45)
+    done('scamorza__layer')
+
+
+def provola_strips(pos, w):
+    for i, (x, y, z, r) in enumerate(pos):
+        part(box(w, 0.028, 0.02), '#f7ecc8', loc=(x, y, z), rot=(0, 0, r), rough=0.5)
+        part(box(0.02, 0.0295, 0.0215), '#8f4f1e', loc=(x + math.cos(r) * w / 2, y + math.sin(r) * w / 2, z), rot=(0, 0, r), rough=0.4)
+
+
+def provola():
+    # provola affumicata: una palla intera, bruna di fumo, e davanti la metà tagliata, avorio dentro, con le listarelle
+    part(lumpy(sphere(0.13, 24, 14), 0.004, 7, 2), '#8f4f1e', loc=(-0.12, 0.1, 0.125), rough=0.3, sub=1)
+    part(sphere(0.045, 14, 8), '#7a4016', loc=(-0.12, 0.1, 0.25), scale=(1, 1, 0.7), rough=0.35)
+    tilt = (0.75, 0.45, 0)
+    part(half_ball(0.125, 26, 14, -1), '#8f4f1e', loc=(0.12, 0.02, 0.1), rot=tilt, rough=0.3)
+    part(cyl(0.114, 0.114, 0.006, 30), '#f7ecc8', loc=(0.12, 0.02, 0.1), rot=tilt, rough=0.5)
+    rr = random.Random(4)
+    provola_strips([(rr.uniform(-0.16, 0.1), rr.uniform(-0.24, -0.14), 0.02 * (i % 3), rr.uniform(-0.5, 0.5)) for i in range(9)], 0.13)
+    done('provola')
+    rr = random.Random(5)
+    pos = []
+    for i in range(16):
+        a, d = rr.uniform(0, math.tau), math.sqrt(rr.uniform(0, 1)) * 0.17
+        pos.append((math.cos(a) * d, math.sin(a) * d, 0.012 * (i % 3), rr.uniform(0, 3)))
+    provola_strips(pos, 0.12)
+    done('provola__layer')
+
+
+def cparmigiana():
+    # cremoso di parmigiana: crema rosso-mattone, e accanto la melanzana che la distingue dal sugo
+    bowl('#b5452c')
+    for k in range(3):
+        a = k * 2.1 + 0.4
+        part(box(0.045, 0.02, 0.016), '#4b2450', loc=(math.cos(a) * 0.055, math.sin(a) * 0.055, 0.145), rot=(0.2, 0, a), rough=0.4)
+    prof = [(0.02, 0.0), (0.055, 0.02), (0.07, 0.06), (0.062, 0.11), (0.046, 0.16), (0.036, 0.2), (0.03, 0.215)]
+    part(lathe(prof), '#3f1c48', loc=(0.15, -0.19, 0.068), rot=(0, math.pi / 2, 0.5), rough=0.15, sub=1)
+    c, s = math.cos(0.5), math.sin(0.5)
+    part(cyl(0.044, 0.016, 0.035, 8), '#5a8a3a', loc=(0.15 + c * 0.205, -0.19 + s * 0.205, 0.068), rot=(0, math.pi / 2, 0.5), rough=0.6)
+    part(tube([(0.15 + c * 0.235, -0.19 + s * 0.235, 0.068), (0.15 + c * 0.275, -0.19 + s * 0.275, 0.085)], 0.011, 6), '#5a8a3a', rough=0.6)
+    done('cparmigiana')
+
+
+def lace(r, seed, color, x, y, z, curl=1.6):
+    """cialda di grana: sottile, irregolare, un po' incurvata e coi bollicini della cottura"""
+    rr = random.Random(seed)
+    bm = slab(ellipse(r, r * 0.95, 24, 0.07, seed), 0.01)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=1, use_grid_fill=True)
+    part(cup(lumpy(bm, 0.005, 45, seed), curl), color, loc=(x, y, z), rough=0.5, smooth=False)
+    for k in range(9):
+        a, d = rr.uniform(0, math.tau), rr.uniform(0.15, 0.8) * r
+        part(cyl(0.013, 0.011, 0.007, 8), '#b5701f' if k % 2 else '#fbeec2', loc=(x + math.cos(a) * d, y + math.sin(a) * d, z + curl * d * d + 0.009), rough=0.6)
+
+
+def chipsgrana():
+    # chips di Grana Padano: le cialde dorate e croccanti, impilate, con lo spicchietto di grana dietro
+    wedge('#f5e4ae', '#e2c06a', '#a8822e', loc=(-0.02, 0.24, 0), r=0.22, h=0.12)
+    lace(0.12, 1, '#e8b04a', -0.12, -0.1, 0.0)
+    lace(0.112, 2, '#f0c060', -0.1, -0.11, 0.028)
+    lace(0.12, 3, '#e8b04a', 0.13, -0.12, 0.0)
+    lace(0.11, 4, '#f2c668', 0.12, -0.1, 0.028)
+    done('chipsgrana')
+    for i, (x, y) in enumerate(ring_pos(4, 0.14) + [(0, 0)]):
+        lace(0.075, i + 8, '#e8b04a' if i % 2 else '#f0c060', x, y, 0.004 * i, 1.2)
+    done('chipsgrana__layer')
+
+
+def nduja():
+    # 'nduja: il budello grosso legato con lo spago, tagliato, e la pasta rosso fuoco spalmabile davanti
+    prof = [(0.02, 0.0), (0.06, 0.012), (0.088, 0.04), (0.1, 0.08), (0.1, 0.25)]
+    part(lumpy(lathe(prof), 0.004, 14, 2), '#7a2016', loc=(-0.2, 0.07, 0.1), rot=(0, math.pi / 2, 0), rough=0.4)
+    for x in (-0.12, -0.05, 0.02):
+        part(torus(0.101, 0.007, 24, 5), '#f1e3bd', loc=(x, 0.07, 0.1), rot=(0, math.pi / 2, 0), rough=0.8)
+    part(tube([(-0.2, 0.07, 0.1), (-0.25, 0.07, 0.12), (-0.28, 0.06, 0.1)], 0.007, 5), '#f1e3bd', rough=0.8)
+    part(lumpy(sphere(0.093, 20, 12), 0.016, 22, 5), '#e0401a', loc=(0.05, 0.07, 0.1), scale=(0.5, 1, 1), rough=0.35)
+    # la cucchiaiata spalmata davanti
+    part(lumpy(sphere(0.11, 22, 12), 0.018, 18, 7), '#e0401a', loc=(0.12, -0.12, 0.01), scale=(1.35, 0.8, 0.42), rough=0.3)
+    part(lumpy(sphere(0.07, 18, 10), 0.014, 20, 8), '#ef5a24', loc=(0.1, -0.11, 0.045), scale=(1.3, 0.9, 0.5), rough=0.3)
+    rr = random.Random(9)
+    for k in range(16):
+        part(sphere(0.008, 6, 4), '#f7c9a4' if k % 2 else '#8a1408', loc=(0.12 + rr.uniform(-0.11, 0.11), -0.12 + rr.uniform(-0.05, 0.05), 0.055), scale=(1.4, 1, 0.5), smooth=False)
+    done('nduja')
+    for i, (x, y) in enumerate(ring_pos(6, 0.15) + [(0.01, 0)]):
+        part(lumpy(sphere(0.052, 14, 8), 0.016, 22, i + 11), '#e0401a' if i % 2 else '#d23512', loc=(x, y, 0.012), rot=(0, 0, i), scale=(1.25, 0.95, 0.55), rough=0.28)
+        part(torus(0.058, 0.006, 16, 5), '#f08a2c', loc=(x, y, 0.003), rot=(0, 0, i), scale=(1.25, 1, 0.6), rough=0.12)
+    done('nduja__layer')
+
+
+# ======================================================================
 
 BUILDERS = [
     fiordilatte, bufala, burrata, stracciatella,
@@ -1011,6 +1510,9 @@ BUILDERS = [
     pittule, calzoncini, crocchette, patforno, patsaltate,
     kebab, pulled, lambda: pulled(True),
     grana, parmigiano, cacioricotta,
+    # in coda, così i modelli di prima restano identici (il caso, `rnd`, va in ordine)
+    datterini, olio, oliaglio, basilico, origano, alici, tonno, tropea, carciofi, olive, polvolive, capperi, grigliate, rucola, pepi,
+    scamorza, provola, cparmigiana, chipsgrana, nduja,
 ]
 
 for b in BUILDERS:

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useBack } from '../lib/back';
 import type { Daily, Dish, DishStat } from '../lib/types';
 import { useApp, type Grade } from '../store';
 import { growthOf } from '../lib/growth';
@@ -12,8 +13,8 @@ import { unlocked, unlocksAt } from '../lib/levels';
 import { applyVariant, checkFor, gapFor, gapQuestion, variantFor, variantText } from '../lib/orders';
 import { judge, piecesLabel, typeOfLabel, type Verdict } from '../lib/plate';
 import { layoutOf, sortByLayout, stationOf, universeOf } from '../lib/station';
-import { catOf, isPizza } from '../lib/data';
-import { cap } from '../lib/emoji';
+import { HAS_PANINI, SIGN, catOf, isPizza } from '../lib/data';
+import { cap, soft } from '../lib/emoji';
 import { DishPic, Ing } from '../components/Ing';
 import { burst, centerOf, confetti, flyCoins, sfx } from '../lib/fx';
 import { SKINS } from '../lib/skins';
@@ -215,7 +216,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
       if (!cands.length) cands = free.length ? free : pool;
       const old = cands.filter(seen);
       if (g.newCount >= budget && old.length) cands = old;
-      // i piatti nuovi a rotazione fra le categorie: senza, con "tutto il menu" sarebbero quasi tutte pizze (34 su 60)
+      // i piatti nuovi a rotazione fra le categorie: senza, con "tutto il menu" sarebbero quasi tutti della più numerosa
       const fresh = cands.filter((x) => !seen(x));
       const perCat = new Map<string, number>();
       for (const x of fresh) perCat.set(x.category, (perCat.get(x.category) ?? 0) + 1);
@@ -550,6 +551,14 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
     armBell();
   };
 
+  /** Invio nella ricerca: sceglie solo se è chiaro quale ingrediente intendi, se no chiude la tastiera e mostra i risultati */
+  const enterPick = () => {
+    const f = fold(q.trim());
+    if (!f) return null;
+    const start = shownTray.filter((t) => fold(t).startsWith(f));
+    return start.find((t) => fold(t) === f) ?? (start.length === 1 ? start[0] : shownTray.length === 1 ? shownTray[0] : null);
+  };
+
   /** tocco su una tessera: con i gesti accesi alcune cose si spalmano o si spolverano */
   const tap = (ing: string) => {
     const g0 = gr.current;
@@ -684,6 +693,22 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
     commit({ ...gr.current, card: null });
   };
   const setPaused = (p: boolean) => commit({ ...gr.current, paused: p });
+  // Indietro: chiude la scheda aperta, se no mette (o toglie) la pausa; a turno finito o prima di iniziare torna in home
+  useBack(() => {
+    const s = gr.current;
+    if (s.phase === 'end' || (s.phase === 'intro' && s.howto)) onExit();
+    else if (s.overlay) closeOverlay();
+    else if (s.card) closeCard();
+    else setPaused(!s.paused);
+  });
+  // telefonata, schermo spento, altra app: il turno si ferma da solo
+  useEffect(() => {
+    const f = () => {
+      if (document.visibilityState === 'hidden' && gr.current.phase === 'play' && !gr.current.paused) setPaused(true);
+    };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const startShift = () => {
     sfx.tap();
     commit({ ...gr.current, howto: false });
@@ -698,7 +723,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
     return (
       <button data-cust={c.id} className={`bubble ${selected?.id === c.id ? 'sel' : ''} ${c.vip ? 'vip' : ''} ${c.critic ? 'critic' : ''} ${c.tag === 'rivincita' || c.tag === 'richiamo' ? 'retry' : ''} ${f < 0.22 && alive(c) ? 'urgent' : ''}`} onClick={() => select(c.id)}>
         {t && <span className="b-tag">{t}</span>}
-        <span className="b-n">{c.kind === 'guess' ? '«Quello con…»' : c.group === 'asporto' ? <><Icon name="phone" size={14} /> {c.heard > 0 ? c.order.map((x) => x.name).join(' + ') : `${c.order.length} piatti`}</> : <>{catOf(c.dish.category).emoji} {c.dish.name}</>}</span>
+        <span className="b-n">{c.kind === 'guess' ? '«Quello con…»' : c.group === 'asporto' ? <><Icon name="phone" size={14} /> {c.heard > 0 ? c.order.map((x) => x.name).join(' + ') : `${c.order.length} piatti`}</> : soft(c.dish.name)}</span>
         <span className="pbar"><i style={{ width: `${Math.max(0, f * 100)}%`, background: f > 0.5 ? '#6f9a6a' : f > 0.22 ? '#e3a83a' : '#c8463b' }} /></span>
       </button>
     );
@@ -739,6 +764,8 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
 
   // ricerca scrivendo: in dispensa sempre, sugli altri banconi con la Mise en place; si svuota a ogni ingrediente
   const [q, setQ] = useState('');
+  // con la tastiera del telefono aperta la scena si chiude: servono in vista la ricerca e i risultati
+  const [typing, setTyping] = useState(false);
   useEffect(() => setQ(''), [selected?.id, selected?.plate.length]);
 
   const moodOf = (c: Cust): Mood => (c.state === 'happy' ? 'happy' : c.state === 'angry' ? 'angry' : c.left / c.max > 0.5 ? 'idle' : c.left / c.max > 0.22 ? 'worried' : 'angry');
@@ -762,7 +789,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
         onClick={(e) => { if (e.detail === 0) tap(t); }}
       >
         <span className="t-e">{t === BASE_TILE ? <><Ing name="pomodoro" /><Ing name="fior di latte" /></> : <Ing name={t} />}</span>
-        <span className="t-l">{t === BASE_TILE ? 'Base rossa' : cap(t)}</span>
+        <span className="t-l">{t === BASE_TILE ? 'Base rossa' : soft(cap(t))}</span>
         {n > 0 && <span className="t-n">×{n}</span>}
       </button>
     );
@@ -827,11 +854,11 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
             <RecipeView dish={{ ...ticket.dish, ingredients: ticket.target }} mini />
           </>
         ) : ticket.hint === 'none' ? (
-          <div className="muted sm">{ticket.level === 'pantry' ? 'Dispensa completa e nessun aiuto: sai cosa ci va?' : 'Nessun aiuto: ti fidi della tua memoria?'}</div>
+          <div className="muted sm t-filler">{ticket.level === 'pantry' ? 'Dispensa completa e nessun aiuto: sai cosa ci va?' : 'Nessun aiuto: ti fidi della tua memoria?'}</div>
         ) : (
           <div className="muted sm">{ticket.target.length} {counted ? (ticket.target.length === 1 ? 'tipo di pezzo' : 'tipi di pezzo') : ticket.target.length === 1 ? 'ingrediente' : 'ingredienti'} — ricordi quali?</div>
         )}
-        {pizza && <div className="stage-tip">{ticket.oven ? <><Icon name="sparkle" size={14} /> All'uscita: aggiungi quello che va dopo il forno, poi servi</> : <><Icon name="flame" size={14} /> Prepara la pizza e infornala: quello che va all'uscita si mette dopo</>}</div>}
+        {pizza && (!showFull || ticket.oven) && <div className="stage-tip">{ticket.oven ? <><Icon name="sparkle" size={14} /> Ora quello che va all'uscita, poi servi</> : <><Icon name="flame" size={14} /> Ora il forno, il resto all'uscita</>}</div>}
         {panino && ticket.dish.ordered && !ticket.variant && !showFull && <div className="stage-tip"><Icon name="layers" size={14} /> Montalo dal basso, come al banco</div>}
         {counted && <div className="stage-tip"><Icon name="plus" size={14} /> Metti i pezzi nel cestino uno alla volta</div>}
       </>
@@ -842,26 +869,26 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
     if (!ticket) return <div className="tray" />;
     if (ticket.kind === 'guess') return (
       <div className="gopts">
-        {ticket.options.map((o) => <button key={o.id} className="gopt" onClick={() => answer(o)} disabled={ticket.state !== 'wait'}><DishPic dish={o} />{o.name}</button>)}
+        {ticket.options.map((o) => <button key={o.id} className="gopt" onClick={() => answer(o)} disabled={ticket.state !== 'wait'}><DishPic dish={o} />{soft(o.name)}</button>)}
       </div>
     );
     if (ticket.kind === 'gap' && ticket.gap) return (
       <div className="gopts">
-        {ticket.gap.options.map((o) => <button key={o} className="gopt" onClick={() => answerGap(o)} disabled={ticket.state !== 'wait'}><Ing name={o} />{cap(o)}</button>)}
+        {ticket.gap.options.map((o) => <button key={o} className="gopt" onClick={() => answerGap(o)} disabled={ticket.state !== 'wait'}><Ing name={o} />{soft(cap(o))}</button>)}
       </div>
     );
     if (ticket.kind === 'check' && ticket.check) {
       const k = ticket.check;
       if (k.fix) return (
         <div className="gopts">
-          {k.options.map((o) => <button key={o} className="gopt" onClick={() => answerCheck(o, true)} disabled={ticket.state !== 'wait'}><Ing name={o} />{cap(o)}</button>)}
+          {k.options.map((o) => <button key={o} className="gopt" onClick={() => answerCheck(o, true)} disabled={ticket.state !== 'wait'}><Ing name={o} />{soft(cap(o))}</button>)}
         </div>
       );
       const group = (title: string | null, list: string[]) => (
         <div key={title ?? 'all'} className="check-g">
           {title && <div className="shelf-h">{title}</div>}
           <div className="check-row">
-            {list.map((i, n) => <button key={i + n} className="itile" onClick={() => answerCheck(i)} disabled={ticket.state !== 'wait'}>{ticket.dish.ordered && <b className="num">{n + 1}</b>}<span className="t-e"><Ing name={i} /></span><span className="t-l">{cap(i)}</span></button>)}
+            {list.map((i, n) => <button key={i + n} className="itile" onClick={() => answerCheck(i)} disabled={ticket.state !== 'wait'}>{ticket.dish.ordered && <b className="num">{n + 1}</b>}<span className="t-e"><Ing name={i} /></span><span className="t-l">{soft(cap(i))}</span></button>)}
           </div>
         </div>
       );
@@ -880,7 +907,9 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
         {search && (
           <label className="pantry-q">
             <Icon name="search" size={20} />
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ticket.level === 'pantry' ? 'Cerca in dispensa…' : 'Cerca sul banco…'} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" aria-label="Cerca un ingrediente" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={ticket.level === 'pantry' ? 'Cerca in dispensa…' : 'Cerca sul banco…'} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" aria-label="Cerca un ingrediente"
+              onFocus={() => setTyping(window.matchMedia('(pointer: coarse)').matches)} onBlur={(e) => { const el = e.currentTarget; setTimeout(() => { if (document.activeElement !== el) setTyping(false); }, 200); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { const t = enterPick(); if (t) tap(t); else e.currentTarget.blur(); } }} />
             {q && <button type="button" className="pantry-x" onClick={() => setQ('')} aria-label="Cancella la ricerca"><Icon name="x" size={18} /></button>}
           </label>
         )}
@@ -902,9 +931,9 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
   const serveLabel = pizza && !ticket?.oven ? 'INFORNA' : panino ? 'CHIUDI IL PANINO' : 'SERVI';
 
   return (
-    <div className={`game ${g.shake > 0 ? 'shake' : ''} ${g.fever ? 'is-fever' : ''}`}>
+    <div className={`game ${typing ? 'typing' : ''} ${g.shake > 0 ? 'shake' : ''} ${g.fever ? 'is-fever' : ''}`}>
       <div className="hud">
-        <button className="icon-btn" onClick={() => setPaused(true)}><Icon name="pause" /> Pausa</button>
+        <button className="icon-btn" onClick={() => setPaused(true)} aria-label="Pausa"><Icon name="pause" /> <span className="pause-t">Pausa</span></button>
         <div className="hearts">{Array.from({ length: g.maxLives }, (_, i) => <Heart key={i} on={i < g.lives} />)}</div>
         <div className="score" key={g.score}>{g.score}</div>
         <div className="coins" ref={coinRef}><Coin /> {g.coins}</div>
@@ -940,7 +969,7 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
               <Scene build={app.save.build} night={night} />
               <Awning lights={L('luci')} />
               <Bunting rows={L('quadri')} />
-              <div className={`neon lv${Math.min(L('insegna'), 5)}`}>CORE A CORE</div>
+              <div className={`neon lv${Math.min(L('insegna'), 5)}`}>{SIGN}</div>
               <div className="slots">
                 {[0, 1, 2].map((slot) => {
                   const c = g.customers.find((x) => x.slot === slot);
@@ -1014,9 +1043,9 @@ function Shift({ pool, title, total = 8, coinMult = 1, onExit, again }: GameProp
             <h3>Come si gioca</h3>
             <ol>
               <li><span>Arriva un cliente e chiede un piatto: lo vedi nel fumetto e nel foglietto</span></li>
-              <li><span><b>Tocca gli ingredienti</b> giusti qui sotto per metterli sul piatto. I panini si montano <b>dal basso</b></span></li>
+              <li><span><b>Tocca gli ingredienti</b> giusti qui sotto per metterli sul piatto. {HAS_PANINI && <>I panini si montano <b>dal basso</b></>}</span></li>
               <li><span>Le pizze prima si <b>infornano</b>, poi aggiungi quello che va all'uscita</span></li>
-              <li><span>Quando il piatto è pronto premi <b>SERVI</b> (o <b>Chiudi il panino</b>)</span></li>
+              <li><span>Quando il piatto è pronto premi <b>SERVI</b>{HAS_PANINI && <> (o <b>Chiudi il panino</b>)</>}</span></li>
             </ol>
             <div className="muted">Un piatto nuovo lo prepari guardando la ricetta: <b>poco dopo torna</b> e dovrai ricordarlo. Non ricordi? Premi <b>Aiuto</b>, e il piatto tornerà ancora.</div>
             <button className="btn primary wide big" onClick={startShift}><Icon name="play" size={22} /> Ho capito, apri il locale!</button>

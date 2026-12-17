@@ -4,7 +4,7 @@ import { sfx } from '../lib/fx';
 
 /** l'indirizzo dell'app, senza parametri di prova (?q=low ecc.) */
 const appUrl = () => `${window.location.origin}/`;
-const MESSAGE = 'Ti consiglio Core a Core, il gioco per imparare a memoria le ricette della pizzeria:';
+const MESSAGE = 'Ti consiglio Pizzamente, il gioco per imparare a memoria le ricette della pizzeria:';
 
 /** logo di WhatsApp, disegnato pieno */
 function WhatsApp({ size = 22 }: { size?: number }) {
@@ -31,7 +31,7 @@ export function ShareCard({ compact }: { compact?: boolean }) {
   const share = async () => {
     sfx.tap();
     try {
-      await navigator.share({ title: 'Core a Core', text: MESSAGE, url });
+      await navigator.share({ title: 'Pizzamente', text: MESSAGE, url });
     } catch {
       /* annullato */
     }

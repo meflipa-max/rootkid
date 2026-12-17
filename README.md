@@ -1,6 +1,12 @@
-# Core a Core
+# Pizzamente
 
-Gioco mobile-first per memorizzare le ricette della pizzeria (hamburger, insalatone, focacce, pizze dolci, friggitoria).
+*Pizza + mente*: gioco mobile-first per imparare a memoria le ricette della pizzeria. Il menu è quello di settembre 2026:
+12 pizze classiche e 6 speciali ("d'autore" sul menu stampato).
+
+## Categorie accese e spente
+Per ora si vedono solo **pizze classiche** e **pizze speciali**. Hamburger, insalatone, focacce, pizze dolci e friggitoria sono
+spente ma non cancellate: per riaccenderle basta aggiungerle a `ACTIVE` in `src/lib/data.ts`. Nome dell'app e insegna della
+pizzeria stanno nello stesso file (`APP_NAME`, `SIGN`); il nome è scritto anche in `index.html` e `vite.config.ts`.
 
 ## Comodo per tutti
 - **Primo avvio**: si sceglie la grandezza del testo (normale, grande, molto grande) e il ritmo (*con calma* o *più veloce*). Tutto si cambia poi da Impostazioni, in alto.
@@ -18,7 +24,7 @@ Gioco mobile-first per memorizzare le ricette della pizzeria (hamburger, insalat
 - Icone in `public/` (`favicon.svg` è il disegno di partenza).
 
 ## Ingredienti fatti in Blender
-Quelli che disegnati in codice si confondevano (latticini bianchi, funghi, creme, salumi, verdure cotte, fritti, patate, kebab e pulled pork, Grana e Parmigiano) sono modellati in Blender con `tools/ingredients.py` e caricati da `src/three/models.ts`; se il file non arriva resta il disegno in codice. Come rigenerarli: `public/models/CREDITS.md`.
+Quelli che disegnati in codice si confondevano (latticini bianchi, funghi, creme, salumi, verdure cotte, fritti, patate, kebab e pulled pork, Grana e Parmigiano) e tutti quelli delle pizze del menu sono modellati in Blender con `tools/ingredients.py` e caricati da `src/three/models.ts`; se il file non arriva resta il disegno in codice. Come rigenerarli: `public/models/CREDITS.md`.
 
 ## I miei banchi
 Nel benvenuto e nelle Impostazioni si scelgono le categorie che si fanno al lavoro. Il filtro della home parte da lì e si ricorda; titolo, "Menu a memoria", statistiche, missioni, Prima del turno e Sabato sera contano solo i tuoi banchi, le altre categorie restano allenabili. Se il filtro è su una categoria, un avviso ricorda i piatti da ripassare nelle altre; le Statistiche mostrano la copertura per categoria; con più categorie i piatti nuovi arrivano a rotazione.

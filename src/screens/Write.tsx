@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBack } from '../lib/back';
 import { Icon } from '../components/Icon';
 import { DishPic } from '../components/Ing';
 import type { Dish } from '../lib/types';
@@ -40,6 +41,11 @@ export function Write({ pool, onExit }: { pool: Dish[]; onExit: () => void }) {
       app.track({ cards: score.dishes });
     }
   };
+  const exit = () => {
+    track();
+    onExit();
+  };
+  useBack(exit);
   useEffect(() => {
     if (finished) track();
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,11 +125,12 @@ export function Write({ pool, onExit }: { pool: Dish[]; onExit: () => void }) {
 
   return (
     <div className="screen play write">
-      <TopBar title="Scrivi a memoria" onExit={() => { track(); onExit(); }} right={<span className="xp-pill">{i + 1}/{queue.length}</span>} />
+      <TopBar title="Scrivi a memoria" onExit={exit} right={<span className="xp-pill">{i + 1}/{queue.length}</span>} />
       <div className="progress"><Bar value={i / queue.length} color={cat.color} h={10} /></div>
       <section className="card write-card" style={{ ['--cat' as string]: cat.color }}>
         <div className="write-h">
-          <DishPic dish={dish} />
+          {/* finché non hai finito si vede solo la base: la pizza già condita sarebbe la risposta */}
+          <DishPic dish={done ? dish : { ingredients: [], category: dish.category }} />
           <div>
             <DishBadge dish={dish} />
             <div className="face-name sm">{dish.name}</div>
@@ -132,6 +139,28 @@ export function Write({ pool, onExit }: { pool: Dish[]; onExit: () => void }) {
         <div className="write-count">
           {done ? (done.correct ? 'Tutto giusto!' : 'Ecco la ricetta completa') : `${found.length} di ${dish.ingredients.length} ingredienti`}
         </div>
+        {/* il campo sta sopra gli ingredienti: con la tastiera aperta resta in vista anche quando la lista cresce */}
+        {!done && (
+          <>
+            <form className="write-form" onSubmit={(e) => { e.preventDefault(); add(); }}>
+              <input
+                ref={input}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Ingrediente…"
+                autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="send"
+                aria-label="Ingrediente"
+              />
+              <button className="btn primary" type="submit" disabled={!text.trim()}>Aggiungi</button>
+            </form>
+            {note && <div className={`write-note ${note.kind}`}>{note.kind === 'ok' ? <Icon name="check" size={18} /> : note.kind === 'bad' ? <Icon name="x" size={18} /> : <Icon name="help" size={18} />} {note.text}</div>}
+          </>
+        )}
         {dish.ordered && <div className="muted sm"><Icon name="layers" size={14} /> Scrivili dal basso verso l'alto, come lo monti</div>}
         {parts.map((p) => (
           <div key={p.title ?? 'all'} className="rv-part">
@@ -161,27 +190,10 @@ export function Write({ pool, onExit }: { pool: Dish[]; onExit: () => void }) {
             </span>
           </div>
           <div className="spacer" />
-          <button className="btn primary wide big" onClick={next}>{i + 1 < queue.length ? 'Avanti' : 'Vedi il risultato'}</button>
+          <div className="over-foot"><button className="btn primary wide big" onClick={next}>{i + 1 < queue.length ? 'Avanti' : 'Vedi il risultato'}</button></div>
         </>
       ) : (
         <>
-          <form className="write-form" onSubmit={(e) => { e.preventDefault(); add(); }}>
-            <input
-              ref={input}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Scrivi un ingrediente…"
-              autoFocus
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="send"
-              aria-label="Ingrediente"
-            />
-            <button className="btn primary" type="submit" disabled={!text.trim()}>Aggiungi</button>
-          </form>
-          {note && <div className={`write-note ${note.kind}`}>{note.kind === 'ok' ? <Icon name="check" size={18} /> : note.kind === 'bad' ? <Icon name="x" size={18} /> : <Icon name="help" size={18} />} {note.text}</div>}
           <div className="muted sm">Non servono maiuscole né accenti, e un piccolo errore di battitura va bene.</div>
           <div className="spacer" />
           <button className="btn ghost wide" onClick={() => finish(found, wrong)}>Non ricordo altro</button>

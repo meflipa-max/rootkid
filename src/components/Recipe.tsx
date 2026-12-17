@@ -54,7 +54,7 @@ export function RecipeView({ dish, state, mini, numbered = true }: { dish: Dish;
                 return mini ? (
                   <span key="base" className="mini base"><Ing name="pomodoro" /><Ing name="fior di latte" /> Base rossa</span>
                 ) : (
-                  <span key="base" className={`chip base ${st}`}><Ing name="pomodoro" /> Base rossa <span className="muted sm">pomodoro + fior di latte</span></span>
+                  <span key="base" className={`chip base ${st}`}><Ing name="pomodoro" /> <span className="base-t">Base rossa<span className="muted sm">pomodoro + fior di latte</span></span></span>
                 );
               }
               n++;
